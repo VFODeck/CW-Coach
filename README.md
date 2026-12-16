@@ -1,8 +1,6 @@
 # CW4U
 Project  for Radio Amateurs  in HTML
 
-⚡ Keyer, Decoder & Trainer CW"  also called   "Decoder, Keyer & Trainer CW Zero-Latency"
-
 # ⚡ CW Keyer, Decoder & Trainer (Zero-Latency Web App)
 
 A lightweight, single-file, zero-latency **Morse Code (CW) Keyer, Audio/USB Decoder, and Interactive Trainer** built entirely with vanilla HTML5, CSS3, and the Web Audio API. No installation, backend, or external libraries required.
