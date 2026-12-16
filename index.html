@@ -3,7 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Decoder, Keyer & Trainer CW Zero-Latency</title>
+
+    <title>CW Keyer, Decoder & Trainer (Zero-Latency Web App)</title>
+
     <style>
         :root {
             --bg: #121212;
@@ -43,8 +45,11 @@
             margin-bottom: 12px;
             padding-bottom: 12px;
             border-bottom: 1px solid var(--border);
-        }
-        .control-group { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; }
+        } 
+
+  .control-group { display: flex; flex-direction: column; justify-content: space-between; gap: 4px; font-size: 0.82rem; white-space: nowrap; }
+
+
         select, input[type="range"], input[type="text"], button {
             background: #2c2c2c;
             color: var(--text);
@@ -140,7 +145,9 @@
 
 <div class="container">
     <h1>
-        <span>⚡ Keyer, Decoder & Trainer CW</span>
+
+        <span>⚡ CW Keyer, Decoder & Trainer (Zero-Latency Web App)</span>
+
 
 <div style="display:flex; gap:8px; align-items:center;">
             <button id="langToggleBtn" class="secondary" style="padding:7px 10px;">🇬🇧 English</button>
@@ -201,13 +208,24 @@
     <div class="mic-panel" id="micPanel">
         <div class="mic-panel-header">
             <strong style="color:#29b6f6;" id="micHeaderTitle">🎙️ Decoder CW da Microfono PC (Filtro centrato su <span id="micCenterFreq">650</span> Hz)</strong>
+
+
+<label style="display:flex; align-items:center; gap:6px; font-size:0.88rem;">
+                Speed: <strong id="micWpmVal">20</strong> WPM
+                <input type="range" id="micWpmSlider" min="8" max="45" value="20" style="width:110px;">
+            </label>
+
+
+
+
             <button id="micCloseOffBtn" class="skip-btn" style="padding:4px 10px; font-size:0.82rem;">⏹️ Spegni Microfono (OFF)</button>
         </div>
-        <div class="mic-controls-row">
-            <div style="display:flex; align-items:center; gap:8px;">
 
-               
-<span id="micLevelLabel">Livello Segnale:</span>
+
+
+<div class="mic-controls-row">
+            <div style="display:flex; align-items:center; gap:8px;">
+                <span id="micLevelLabel">Livello Segnale:</span>
                 <div class="mic-meter-wrap">
                     <div class="mic-meter-fill" id="micMeterFill"></div>
                     <div class="mic-threshold-marker" id="micThresholdMarker"></div>
@@ -215,36 +233,26 @@
             </div>
             <label style="display:flex; align-items:center; gap:6px;">
                 Threshold: <strong id="micThreshVal">85</strong>
-                <input type="range" id="micThreshSlider" min="15" max="250" value="85" style="width:120px;">
+                <input type="range" id="micThreshSlider" min="10" max="255" value="85" style="width:120px;">
             </label>
-            <label style="display:flex; align-items:center; gap:5px; cursor:pointer;" title="Evita il fischio di ritorno se usi gli altoparlanti del PC">
-
-<input type="checkbox" id="micSidetoneToggle"> <span id="micSidetoneLabel">Riproduci Sidetone locale</span>
-
-               
-
-            </label>
-<label style="display:flex; align-items:center; gap:5px; cursor:pointer;" title="Adatta automaticamente i WPM alla velocità della stazione ricevuta">
-                <input type="checkbox" id="micAutoWpmToggle" checked> 🔄 Auto-WPM (RX)
-            </label>
-
-<label style="display:flex; align-items:center; gap:5px; cursor:pointer;" title="Regola automaticamente la soglia tra rumore di fondo e segnale">
-                <input type="checkbox" id="micAutoThreshToggle"> 🎚️ Auto-Threshold
-            </label>
-
-
-
- <label style="display:flex; align-items:center; gap:6px;" title="Abbassa questo valore se il segnale USB della radio è troppo forte">
-
-
-
-
-<span id="micGainLabel">Guadagno RX:</span> <strong id="micGainVal">50</strong>%
-
+            <label style="display:flex; align-items:center; gap:6px;" title="Abbassa questo valore se il segnale USB della radio è troppo forte">
+                <span id="micGainLabel">Guadagno RX:</span> <strong id="micGainVal">50</strong>%
                 <input type="range" id="micGainSlider" min="5" max="150" value="50" style="width:110px;">
             </label>
         </div>
+        <div class="mic-controls-row" style="border-top: 1px solid #263238; padding-top: 8px;">
+            <label style="display:flex; align-items:center; gap:5px; cursor:pointer;" title="Regola automaticamente la soglia tra rumore di fondo e segnale">
+                <input type="checkbox" id="micAutoThreshToggle"> 🎚️ Auto-Threshold
+            </label>
+            <label style="display:flex; align-items:center; gap:5px; cursor:pointer;" title="Adatta automaticamente i WPM alla velocità della stazione ricevuta">
+                <input type="checkbox" id="micAutoWpmToggle"> 🔄 Auto-WPM (RX)
+            </label>
+            <label style="display:flex; align-items:center; gap:5px; cursor:pointer;" title="Evita il fischio di ritorno se usi gli altoparlanti del PC">
+                <input type="checkbox" id="micSidetoneToggle"> <span id="micSidetoneLabel">Riproduci Sidetone locale</span>
+            </label>
+        </div>
     </div>
+
 
     <div class="paddle-row">
         <div class="pad-area" id="padArea">
@@ -281,7 +289,12 @@
                         <option value="groups5">Gruppi da 5 Lettere (es. KMQRT)</option>
                         <option value="alnum5">Gruppi Misti Lettere + Numeri (es. 7B2X9)</option>
                         <option value="qcodes">Codici Q & Abbreviazioni CW (es. QTH, 73, RST)</option>
-                    </select>
+
+
+<option value="freetext">✍️ Testo Libero (Free Text)</option>
+
+
+                   </select>
                 </label>
 
                 <label><span id="lblExCount">Quantità:</span>
@@ -334,6 +347,15 @@
                 <button id="resetWeakBtn" class="secondary" style="padding:3px 7px; font-size:0.78rem;" title="Azzera lista errori">Azzera</button>
             </div>
         </div>
+
+<div class="answer-row" id="freeTextRow" style="display:none; margin-bottom:10px;">
+            <input type="text" id="freeTextInput" class="answer-input" placeholder="Scrivi qui il testo libero (es. CQ DE IU1ABC) e premi Nuovo..." value="CQ DE IU1ABC">
+        </div>
+
+
+
+
+
 
         <div class="prompt-display" id="exDisplay">
             <span>Premi "🎲 Nuovo" per iniziare...</span>
@@ -442,6 +464,9 @@ const micAutoThreshToggle = document.getElementById('micAutoThreshToggle');
     let signalCeiling = 140;
 
     let estimatedDitSec = 0.06;
+
+let ditHistory = [ ];
+
  const micGainSlider = document.getElementById('micGainSlider');
     const micGainVal = document.getElementById('micGainVal');
 
@@ -455,6 +480,29 @@ const micAutoThreshToggle = document.getElementById('micAutoThreshToggle');
     const toggleTrainerBtn = document.getElementById('toggleTrainerBtn');
     const trainerPanel = document.getElementById('trainerPanel');
     const exType = document.getElementById('exType');
+
+
+    const freeTextRow = document.getElementById('freeTextRow');
+    const freeTextInput = document.getElementById('freeTextInput');
+
+    exType.addEventListener('change', () => {
+        const isFree = exType.value === 'freetext';
+        freeTextRow.style.display = isFree ? 'flex' : 'none';
+        exCount.parentElement.style.display = isFree ? 'none' : 'inline-block';
+        if (isFree) freeTextInput.focus();
+    });
+
+    freeTextInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { e.preventDefault(); skipCurrentExercise(); return; }
+        e.stopPropagation();
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            startNewExercise(false);
+        }
+    });
+
+
+
     const exCount = document.getElementById('exCount');
     const exMode = document.getElementById('exMode');
     const showCharsToggle = document.getElementById('showCharsToggle');
@@ -505,9 +553,29 @@ const micAutoThreshToggle = document.getElementById('micAutoThreshToggle');
         const w = parseInt(weightSlider.value) / 100;
         const delta = (w - 0.5) * 2 * base;
         return { base, ditDur: Math.max(0.015, base + delta), dahDur: Math.max(0.030, (base * 3) + delta), gapDur: Math.max(0.015, base - delta) };
+
     }
 
-   wpmSlider.addEventListener('input', () => document.getElementById('wpmVal').textContent = wpmSlider.value);
+  const micWpmSlider = document.getElementById('micWpmSlider');
+    const micWpmVal = document.getElementById('micWpmVal');
+
+    wpmSlider.addEventListener('input', () => {
+        document.getElementById('wpmVal').textContent = wpmSlider.value;
+        if (micWpmSlider) { micWpmSlider.value = wpmSlider.value; micWpmVal.textContent = wpmSlider.value; }
+    });
+
+    if (micWpmSlider) {
+        micWpmSlider.addEventListener('input', () => {
+            wpmSlider.value = micWpmSlider.value;
+            document.getElementById('wpmVal').textContent = micWpmSlider.value;
+            micWpmVal.textContent = micWpmSlider.value;
+        });
+        micWpmSlider.addEventListener('change', saveCwSettings);
+    }
+
+
+
+
     farnsworthSlider.addEventListener('input', () => document.getElementById('farnsworthVal').textContent = farnsworthSlider.value + "x");
     weightSlider.addEventListener('input', () => document.getElementById('weightVal').textContent = weightSlider.value);
     freqSlider.addEventListener('input', () => {
@@ -544,7 +612,11 @@ const micAutoThreshToggle = document.getElementById('micAutoThreshToggle');
         try {
             const saved = JSON.parse(localStorage.getItem('cw_trainer_settings'));
             if (!saved) return;
-            if (saved.wpm) { wpmSlider.value = saved.wpm; wpmVal.textContent = saved.wpm; }
+
+if (saved.wpm) { wpmSlider.value = saved.wpm; wpmVal.textContent = saved.wpm; if (micWpmSlider) { micWpmSlider.value = saved.wpm; micWpmVal.textContent = saved.wpm; } }
+
+            
+
             if (saved.farnsworth) { farnsworthSlider.value = saved.farnsworth; farnsworthVal.textContent = saved.farnsworth + "x"; }
             if (saved.weight) { weightSlider.value = saved.weight; weightVal.textContent = saved.weight; }
             if (saved.freq) {
@@ -604,7 +676,12 @@ const micAutoThreshToggle = document.getElementById('micAutoThreshToggle');
                 "Nominativi Radioamatoriali (es. IU1ABC, W1AW)",
                 "Gruppi da 5 Lettere (es. KMQRT)",
                 "Gruppi Misti Lettere + Numeri (es. 7B2X9)",
-                "Codici Q & Abbreviazioni CW (es. QTH, 73, RST)"
+                "Codici Q & Abbreviazioni CW (es. QTH, 73, RST)",
+
+"✍️ Testo Libero (Free Text)"
+
+
+
             ],
             exModeOpt: ["🎧 Ascolto (Copia da audio)", "🖐️ Trasmissione (Ripeti col Paddle)"],
             newExBtn: "🎲 Nuovo",
@@ -649,7 +726,10 @@ const micAutoThreshToggle = document.getElementById('micAutoThreshToggle');
                 "Amateur Radio Callsigns (e.g. IU1ABC, W1AW)",
                 "5-Letter Groups (e.g. KMQRT)",
                 "Mixed Alphanumeric Groups (e.g. 7B2X9)",
-                "Q-Codes & CW Abbreviations (e.g. QTH, 73, RST)"
+                "Q-Codes & CW Abbreviations (e.g. QTH, 73, RST)",
+
+"✍️ Free Text (Custom words / callsign)"
+
             ],
             exModeOpt: ["🎧 RX Copy (Listen to audio)", "🖐️ TX Practice (Send with Paddle)"],
             newExBtn: "🎲 New",
@@ -705,6 +785,14 @@ const micAutoThreshToggle = document.getElementById('micAutoThreshToggle');
         stopExBtn.textContent = t.stopExBtn;
         resetWeakBtn.textContent = t.resetWeakBtn;
         userCopyInput.placeholder = t.copyPlaceholder;
+
+if (freeTextInput) {
+            freeTextInput.placeholder = lang === 'en'
+                ? "Enter your custom text here (e.g. CQ DE IU1ABC) and press New..."
+                : "Scrivi qui il testo libero (es. CQ DE IU1ABC) e premi Nuovo...";
+        }
+
+
         checkCopyBtn.textContent = t.checkCopyBtn;
         checkTxBtn.textContent = t.checkTxBtn;
 
@@ -731,6 +819,14 @@ const micAutoThreshToggle = document.getElementById('micAutoThreshToggle');
 
         const micGainLbl = document.getElementById('micGainLabel');
         if (micGainLbl) micGainLbl.textContent = lang === 'en' ? "RX Gain:" : "Guadagno RX:";
+
+ if (micGainLbl && micGainLbl.parentElement) {
+            micGainLbl.parentElement.title = lang === 'en'
+                ? "Lower this value if the radio USB audio signal is too strong"
+                : "Abbassa questo valore se il segnale USB della radio è troppo forte";
+        }
+
+
 
         const lblExType = document.getElementById('lblExType');
         if (lblExType) lblExType.textContent = lang === 'en' ? "Exercise Type:" : "Tipo Esercizio:";
@@ -871,7 +967,8 @@ micFilter.Q.setValueAtTime(20, audioCtx.currentTime);
             micAnalyser.fftSize = 256;
             micAnalyser.smoothingTimeConstant = 0.10;
            
-
+micAnalyser.minDecibels = -65;
+            micAnalyser.maxDecibels = -10;
 
 
             micSource.connect(micGainNode);
@@ -961,18 +1058,28 @@ micFilter.Q.setValueAtTime(20, audioCtx.currentTime);
 
             const dur = now - micToneStartTime;
             if (dur >= 0.018 && dur <= 0.65) {
-                if (micAutoWpmToggle.checked) {
-                    if (dur < estimatedDitSec * 1.8) {
-                        estimatedDitSec = (estimatedDitSec * 0.65) + (dur * 0.35);
-                    } else {
-                        estimatedDitSec = (estimatedDitSec * 0.80) + ((dur / 3.0) * 0.20);
-                    }
-                    const detectedWpm = Math.min(45, Math.max(8, Math.round(1.2 / estimatedDitSec)));
-                    if (parseInt(wpmSlider.value) !== detectedWpm) {
-                        wpmSlider.value = detectedWpm;
-                        wpmVal.textContent = detectedWpm;
+
+ if (micAutoWpmToggle.checked) {
+                    const candidateDit = (dur < estimatedDitSec * 1.8) ? dur : (dur / 3.0);
+                    ditHistory.push(candidateDit);
+                    if (ditHistory.length > 12) ditHistory.shift();
+
+                    if (ditHistory.length >= 5) {
+                        const sorted = [...ditHistory].sort((a, b) => a - b);
+                        const medianDit = sorted[Math.floor(sorted.length / 2)];
+                        estimatedDitSec = (estimatedDitSec * 0.85) + (medianDit * 0.15);
+
+                        const detectedWpm = Math.min(45, Math.max(8, Math.round(1.2 / estimatedDitSec)));
+                        if (Math.abs(parseInt(wpmSlider.value) - detectedWpm) >= 1) {
+                            wpmSlider.value = detectedWpm;
+                            document.getElementById('wpmVal').textContent = detectedWpm;
+                            if (micWpmSlider) { micWpmSlider.value = detectedWpm; micWpmVal.textContent = detectedWpm; }
+                        }
                     }
                 }
+
+
+
 
                 const refBase = micAutoWpmToggle.checked ? estimatedDitSec : base;
                 currentSymbol += (dur < refBase * 2.0) ? "." : "-";
@@ -1062,6 +1169,13 @@ toggleTrainerBtn.addEventListener('click', (e) => {
 
     function generateExerciseItems() {
         const type = exType.value;
+
+if (type === 'freetext') {
+            const raw = freeTextInput.value.trim().toUpperCase();
+            return raw || "CQ";
+        }
+
+
         const count = parseInt(exCount.value);
         const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
         const alnum = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
@@ -1148,7 +1262,12 @@ toggleTrainerBtn.addEventListener('click', (e) => {
         currentTargetText = generateExerciseItems();
         exDisplay.classList.remove('ok-flash', 'err-flash');
         if (!preserveNotice) {
-            exResultBox.innerHTML = `<span class="result-placeholder">In attesa della tua risposta...</span>`;
+
+const waitMsg = currentLang === 'en' ? "Waiting for your answer..." : "In attesa della tua risposta...";
+            exResultBox.innerHTML = `<span class="result-placeholder">${waitMsg}</span>`;
+
+      
+
         }
         userCopyInput.value = "";
         clearLogOnly();
