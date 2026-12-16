@@ -49,13 +49,6 @@ A lightweight, single-file, zero-latency **Morse Code (CW) Keyer, Audio/USB Deco
 2. Double-click the file to open it in any modern browser (**Chrome, Edge, Firefox, Brave**).
 3. Click **Enable Audio** to initialize the Web Audio engine.
 
-### Host on GitHub Pages
-1. Upload `index.html` and this `README.md` to a public GitHub repository.
-2. Go to **Settings → Pages**.
-3. Under **Build and deployment**, select **Deploy from a branch**, choose `main` (or `master`) and `/ (root)`, then click **Save**.
-4. *(Note: Browser security requires `HTTPS` or `localhost` to access the microphone/USB audio input—GitHub Pages provides HTTPS automatically).*
-
----
 
 ## 🎙️ Tips for Decoding from a Transceiver (USB Audio)
 1. Set the **Audio Pitch (Hz)** slider to match your radio's CW sidetone pitch (commonly `600 Hz` or `700 Hz`).
