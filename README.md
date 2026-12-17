@@ -1,11 +1,12 @@
 # CW4U
 Project  for Radio Amateurs  in HTML  
 
+markdown
 # ⚡ CW Keyer, Decoder & Trainer (Zero-Latency Web App)
 
-A lightweight, single-file, zero-latency **Morse Code (CW) Keyer, Audio/USB Decoder, and Interactive Trainer** built entirely with vanilla HTML5, CSS3, and the Web Audio API. No installation, backend, or external libraries required.
+🌐 **English** | [🇮🇹 Italiano](#-italiano)
 
-🌐 **Bilingual Interface:** Instant toggle between **English** and **Italian** (`🇬🇧 / 🇮🇹`).
+A lightweight, single-file, zero-latency **Morse Code (CW) Keyer, Audio/USB Decoder, and Interactive Trainer** built entirely with vanilla HTML5, CSS3, and the Web Audio API. No installation, backend, or external libraries required.
 
 ---
 
@@ -21,12 +22,12 @@ A lightweight, single-file, zero-latency **Morse Code (CW) Keyer, Audio/USB Deco
 
 ### 2. Live CW Audio & Radio USB Decoder
 * **Mic / Line-In Decoding:** Decodes Morse code directly from your PC microphone or a **transceiver's USB audio interface**.
-* **Dedicated Decoder Controls:**
-  * Narrow **Bandpass Filter** automatically locked to your selected CW pitch (`400–900 Hz`).
-  * **Synchronized Speed (WPM) Slider:** Adjusts decoding speed directly inside the decoder panel (synced in real time with the main character speed slider).
+* **Dedicated RX Controls:**
+  * **Synchronized Filter (Hz) & Speed (WPM) Sliders:** Adjust both center frequency (`400–900 Hz`) and decoding speed (`8–45 WPM`) directly inside the decoder panel (synced in real time with the main top sliders).
   * **RX Gain** quadratic attenuator (`5%–150%`) to handle high-level USB line-in audio from transceivers without clipping.
   * Visual **Signal Level VU-meter** with adjustable **Threshold** slider (`10–255`) and **MIC RX** LED indicator.
 * **Smart Tracking & Audio Options (Off by Default):**
+  * **Auto-Pitch:** Scans the `400–900 Hz` audio band to quickly lock onto the incoming CW note.
   * **Auto-WPM (RX):** Uses a 12-pulse median filter to ignore static crashes (QRN) and smoothly track the incoming station's speed.
   * **Auto-Threshold:** Optional dynamic squelch that adapts to changing band noise and QSB.
   * **Local Sidetone:** Optional clean local tone regeneration in your headphones while decoding weak or noisy signals.
@@ -34,7 +35,7 @@ A lightweight, single-file, zero-latency **Morse Code (CW) Keyer, Audio/USB Deco
 ### 3. Interactive CW Trainer
 * **Practice Modes:**
   * **RX Copy:** Listen to generated Morse code and type what you hear.
-  * **TX Practice:** Send the prompted characters using your paddle and get real-time decoding feedback.
+  * **TX Practice:** Send the prompted characters using your paddle while keeping the mouse inside the *Active Paddle Zone* for real-time decoding feedback.
 * **Exercise Types:** Single letters, alphanumeric characters, amateur radio callsigns, 5-letter groups, mixed 5-character groups, Q-codes / CW abbreviations (`QTH`, `RST`, `73`, etc.), and **Free Text** (enter your own callsign, words, or custom QSO phrases).
 * **Smart Spaced Repetition:** Tracks missed or skipped characters and automatically increases their frequency in upcoming exercises, with a dedicated **Targeted Review** mode.
 
@@ -57,10 +58,13 @@ Open the live web app directly in any modern browser (**Chrome, Edge, Firefox, B
 
 ## 🎙️ Quick Calibration Guide (Transceiver USB Audio)
 For the cleanest decoding from a radio's USB audio interface, follow this quick procedure:
-1. **Match the Pitch:** Set the **Audio Pitch (Hz)** slider to match your transceiver's CW sidetone pitch (commonly `600 Hz` or `700 Hz`).
-2. **Set the Speed:** Set the **Speed (WPM)** slider within ±5 WPM of the incoming station (or enable **Auto-WPM (RX)**).
-3. **Calibrate RX Gain & Threshold using the `MIC RX` LED:**
+1. **Find & Lock the Pitch:**
    * Click **Mic Decoder: OFF** to turn it **ON**.
+   * Check **🎯 Auto-Pitch** while the station is transmitting: the **Filter (Hz)** slider will automatically move to match the incoming CW tone.
+   * **Uncheck 🎯 Auto-Pitch** once the frequency stabilizes—this locks the filter on that exact frequency so nearby signals (QRM) or fading (QSB) won't pull it off-frequency.
+2. **Set the Speed:**
+   * Set the **Speed (WPM)** slider within ±5 WPM of the incoming station, or briefly check **🔄 Auto-WPM (RX)** until the speed stabilizes and then uncheck it to lock the value.
+3. **Calibrate RX Gain & Threshold using the `MIC RX` LED:**
    * Set **RX Gain** around **50%–60%** (so CW peaks reach ~75–85% on the level meter without saturating).
    * Start with **Threshold** low (around `30`, where the red **MIC RX** LED stays solidly lit on background band noise).
    * Slowly increase **Threshold** until the red LED turns **off** during pauses and **blinks cleanly** in sync with incoming DITs and DAHs.
@@ -69,3 +73,76 @@ For the cleanest decoding from a radio's USB audio interface, follow this quick 
 
 ## 📄 License
 Open-source project released for the amateur radio community. Feel free to fork, modify, and share. **73!**
+
+---
+---
+
+# 🇮🇹 Italiano
+
+Un **Keyer CW, Decoder Audio/USB e Trainer Interattivo** leggero, a singolo file e a latenza zero, sviluppato interamente in HTML5, CSS3 e Web Audio API. Non richiede installazioni, server o librerie esterne.
+
+---
+
+## ✨ Caratteristiche Principali
+
+### 1. Keyer CW a Bassissima Latenza
+* **Modalità Keyer:** Supporta **Iambic Mode B**, **Iambic Mode A** e **Tasto Verticale**.
+* **Ingressi Flessibili:**
+  * **Mouse / Adattatori Paddle USB (es. Vband):** *Zona Paddle Attiva* dedicata con supporto per tasto sinistro, destro, centrale e tasti laterali.
+  * **Tastiera:** Usa `CTRL Sinistro` / `CTRL Destro` oppure i tasti `X` (DIT) e `Z` (DAH).
+  * **Mappatura Personalizzata:** Funzione *Impara Palette* per assegnare qualsiasi tasto del mouse o della tastiera, più inversione rapida delle palette (`⇄`).
+* **Controllo Completo di Tempi e Tono:** Velocità caratteri regolabile (**8–45 WPM**), **spazio Farnsworth** (`1x–5x`), **Peso / Weight** (`30%–70%`) e **Tono Audio** (`400–900 Hz`).
+
+### 2. Decoder CW Live da Microfono / Interfaccia USB Radio
+* **Decodifica da Mic / Line-In:** Decodifica il codice Morse direttamente dal microfono del PC o dall'**interfaccia audio USB del ricetrasmettitore**.
+* **Controlli RX Dedicati:**
+  * **Slider Sincronizzati Filter (Hz) e Speed (WPM):** Permettono di regolare la frequenza centrale del filtro (`400–900 Hz`) e la velocità di decodifica (`8–45 WPM`) direttamente nel pannello del decoder (sincronizzati in tempo reale con gli slider principali in alto).
+  * **Guadagno RX** con curva quadratica (`5%–150%`) per attenuare con precisione i segnali USB ad alto livello provenienti dalla radio senza saturare.
+  * **Indicatore visivo Livello Segnale** con soglia **Threshold** regolabile (`10–255`) e LED rosso **MIC RX**.
+* **Funzioni Smart & Audio (Spente di default):**
+  * **Auto-Pitch:** Scansiona la banda audio `400–900 Hz` per agganciare rapidamente la nota CW in arrivo.
+  * **Auto-WPM (RX):** Usa un filtro mediano su 12 impulsi per ignorare gli scarichi statici (QRN) e seguire in modo stabile la velocità del corrispondente.
+  * **Auto-Threshold:** Squelch dinamico opzionale che si adatta al rumore di fondo e al QSB.
+  * **Sidetone Locale:** Rigenera opzionalmente un tono audio pulito in cuffia durante la decodifica di segnali deboli o disturbati.
+
+### 3. Trainer CW Interattivo
+* **Modalità di Esercitazione:**
+  * **Ascolto (RX Copy):** Ascolta il codice Morse generato e digita ciò che senti.
+  * **Trasmissione (TX Practice):** Manipola i caratteri proposti tenendo il mouse nella *Zona Paddle Attiva* per ricevere la correzione in tempo reale.
+* **Tipi di Esercizio:** Lettere singole, lettere + numeri, nominativi radioamatoriali, gruppi da 5 lettere, gruppi misti da 5 caratteri, codici Q e abbreviazioni CW (`QTH`, `RST`, `73`, ecc.) e **Testo Libero (Free Text)** per esercitarsi con il proprio nominativo, parole o frasi QSO personalizzate.
+* **Ripetizione Mirata Intelligente:** Memorizza i caratteri sbagliati o saltati aumentandone la frequenza negli esercizi successivi, con una modalità dedicata al **Ripasso Mirato**.
+
+### 4. Salvataggio Automatico ed Esportazione
+* **Auto-Save:** Salva automaticamente nella memoria del browser (`localStorage`) velocità WPM, spazio Farnsworth, peso, frequenza Hz, guadagno RX, soglia e lingua preferita.
+* **Esportazione Log:** Scarica il testo decodificato o la sessione di pratica libera in un file `.txt` con un solo clic.
+
+---
+
+## 🚀 Come Utilizzarlo
+
+### Online (GitHub Pages)
+Apri l'applicazione direttamente in un browser moderno (**Chrome, Edge, Firefox, Brave**) su connessione sicura `HTTPS` e clicca su **Attiva Audio** per avviare il motore audio.
+
+### In Locale / Download
+1. Scarica il file `index.html` (oppure l'ultima versione numerata dalla sezione **Releases** a destra).
+2. Fai doppio clic sul file per aprirlo nel browser.
+
+---
+
+## 🎙️ Guida Rapida alla Taratura (Audio USB da Ricetrasmettitore)
+Per ottenere una decodifica pulita dall'uscita audio USB della radio, segui questi 3 passaggi:
+1. **Trova e Blocca il Pitch (Frequenza):**
+   * Clicca su **Decoder Microfono: OFF** per attivarlo (**ON**).
+   * Spunta **🎯 Auto-Pitch** mentre la stazione sta trasmettendo: lo slider **Filter (Hz)** si sposterà automaticamente sulla frequenza della nota CW ricevuta.
+   * **Togli la spunta a 🎯 Auto-Pitch** non appena il valore si stabilizza: in questo modo blocchi il filtro su quella frequenza esatta evitando che segnali vicini (QRM) o cali di segnale (QSB) spostino la sintonia.
+2. **Imposta la Velocità:**
+   * Regola lo slider **Speed (WPM)** entro ±5 WPM rispetto alla stazione ricevuta, oppure spunta temporaneamente **🔄 Auto-WPM (RX)** finché la velocità non si stabilizza e poi disattivalo per bloccare il valore.
+3. **Taratura di Guadagno RX e Threshold tramite il LED `MIC RX`:**
+   * Imposta il **Guadagno RX** intorno al **50%–60%** (in modo che i picchi CW raggiungano circa il 75–85% sulla barra senza saturare).
+   * Parti con la **Threshold** bassa (intorno a `30`, dove il LED rosso **MIC RX** resta acceso fisso sul rumore di fondo della banda).
+   * Aumenta gradualmente la **Threshold** finché il LED rosso **si spegne nelle pause** e **lampeggia in modo netto** a ritmo dei punti e delle linee ricevute.
+
+---
+
+## 📄 Licenza
+Progetto open-source rilasciato per la comunità radioamatoriale. Libero da usare, modificare e condividere. **73!**
