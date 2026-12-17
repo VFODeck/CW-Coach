@@ -1,7 +1,6 @@
 # CW4U
 Project  for Radio Amateurs  in HTML  
 
-markdown
 # ⚡ CW Keyer, Decoder & Trainer (Zero-Latency Web App)
 
 🌐 **English** | [🇮🇹 Italiano](#-italiano)
