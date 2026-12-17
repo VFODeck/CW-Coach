@@ -1,0 +1,1849 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>CW Keyer, Decoder & Trainer (Zero-Latency Web App)</title>
+
+    <style>
+        :root {
+            --bg: #121212;
+            --surface: #1e1e1e;
+            --primary: #00e676;
+            --accent: #29b6f6;
+            --warn: #ff9100;
+            --err: #ff5252;
+            --text: #e0e0e0;
+            --border: #333;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            user-select: none;
+        }
+        .container {
+            max-width: 980px;
+            width: 100%;
+            background: var(--surface);
+            padding: 18px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            border: 1px solid var(--border);
+        }
+        h1 { margin-top: 0; margin-bottom: 12px; font-size: 1.35rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+            gap: 10px;
+            margin-bottom: 12px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+        } 
+
+  .control-group { display: flex; flex-direction: column; justify-content: space-between; gap: 4px; font-size: 0.82rem; white-space: nowrap; }
+
+
+        select, input[type="range"], input[type="text"], button {
+            background: #2c2c2c;
+            color: var(--text);
+            border: 1px solid var(--border);
+            padding: 7px 9px;
+            border-radius: 5px;
+            font-size: 0.9rem;
+        }
+        button { background-color: var(--primary); color: #000; font-weight: bold; cursor: pointer; border: none; }
+        button:hover { opacity: 0.85; }
+        button.secondary { background-color: #444; color: #fff; }
+        button.skip-btn { background-color: var(--warn); color: #000; }
+        button.active-audio { background-color: var(--accent); color: #000; }
+        button.trainer-btn { background-color: #ab47bc; color: #fff; }
+        button.mic-on { background-color: #e53935; color: #fff; box-shadow: 0 0 10px rgba(229, 57, 53, 0.5); }
+
+        .mic-panel {
+            background: #141a24;
+            border: 1px solid #29b6f6;
+            border-radius: 8px;
+            padding: 12px 14px;
+            margin-bottom: 12px;
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .mic-panel.open { display: flex; }
+        .mic-panel-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+        .mic-controls-row { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; font-size: 0.88rem; }
+        .mic-meter-wrap { position: relative; width: 180px; height: 14px; background: #0a0a0a; border: 1px solid #444; border-radius: 4px; overflow: hidden; }
+        .mic-meter-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #00e676, #ffea00, #ff5252); transition: width 0.04s linear; }
+        .mic-threshold-marker { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; box-shadow: 0 0 4px #fff; left: 35%; }
+
+        .paddle-row { display: flex; gap: 12px; margin-bottom: 12px; align-items: stretch; }
+        .pad-area {
+            flex: 1; background: #16213e; border: 2px dashed #29b6f6; border-radius: 8px; padding: 14px;
+            text-align: center; color: #90e0ef; font-size: 0.92rem; cursor: crosshair;
+            display: flex; flex-direction: column; justify-content: center;
+        }
+        .pad-area:hover { background: #1c2b4f; border-color: #00e676; }
+        .skip-area {
+            width: 170px; background: #2b1d0e; border: 2px solid #ff9100; border-radius: 8px; padding: 10px;
+            text-align: center; color: #ffb74d; cursor: pointer; display: flex; flex-direction: column;
+            justify-content: center; align-items: center; gap: 4px; font-weight: bold;
+        }
+        .skip-area:hover { background: #3d2812; }
+        .skip-area span.sub { font-size: 0.78rem; font-weight: normal; color: #ffd180; }
+
+        .indicators {
+            display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px;
+            background: #141414; padding: 9px 14px; border-radius: 6px; margin-bottom: 12px;
+            font-family: monospace; font-size: 0.9rem;
+        }
+        .ind-item { display: flex; align-items: center; gap: 8px; }
+        .led { width: 14px; height: 14px; border-radius: 50%; background-color: #333; }
+        .led.dit-on { background-color: var(--accent); box-shadow: 0 0 8px var(--accent); }
+        .led.dah-on { background-color: var(--warn); box-shadow: 0 0 8px var(--warn); }
+        .led.tx-on { background-color: var(--primary); box-shadow: 0 0 10px var(--primary); }
+        .led.mic-led-on { background-color: #ff5252; box-shadow: 0 0 10px #ff5252; }
+
+        .trainer-panel { background: #181c24; border: 1px solid #394867; border-radius: 8px; padding: 14px; margin-bottom: 12px; display: none; }
+        .trainer-panel.open { display: block; }
+        .trainer-header { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+        .trainer-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+        .trainer-options-bar {
+            display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between;
+            background: #11151c; padding: 7px 12px; border-radius: 6px; margin-bottom: 10px; font-size: 0.86rem; border: 1px solid #263238;
+        }
+        .prompt-display {
+            background: #0d1117; border: 2px solid #30363d; border-radius: 6px; padding: 12px 14px;
+            font-family: 'Courier New', Courier, monospace; font-size: 1.55rem; letter-spacing: 3px;
+            margin-bottom: 10px; min-height: 34px; color: #90e0ef; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+        }
+        .prompt-display.ok-flash { border-color: #00e676; background-color: #0b291a; }
+        .prompt-display.err-flash { border-color: #ff5252; background-color: #2b1111; }
+        .prompt-morse-hint { font-size: 1.05rem; color: #ffb74d; letter-spacing: 2px; }
+        .answer-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+        .answer-input { flex: 1; min-width: 220px; font-family: 'Courier New', Courier, monospace; font-size: 1.15rem; text-transform: uppercase; background: #0a0a0a; color: #fff; border: 1px solid #555; user-select: text; }
+        .result-box { margin-top: 10px; padding: 10px 12px; background: #0a0a0a; border: 1px solid #263238; border-radius: 6px; font-family: 'Courier New', Courier, monospace; font-size: 1.05rem; line-height: 1.5; min-height: 76px; box-sizing: border-box; }
+        .result-placeholder { color: #555; font-size: 0.9rem; }
+        .char-ok { color: #00e676; font-weight: bold; }
+        .char-err { color: #ff5252; text-decoration: underline; font-weight: bold; }
+        .score-badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-weight: bold; margin-bottom: 4px; background: #263238; color: #fff; }
+        .streak-badge { background: #1b4332; color: #00e676; padding: 4px 10px; border-radius: 4px; font-family: monospace; font-size: 0.85rem; font-weight: bold; }
+        .weak-badge { background: #331818; color: #ff8a80; padding: 3px 8px; border-radius: 4px; font-family: monospace; font-size: 0.82rem; border: 1px solid #5c2626; }
+        .log-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; gap: 10px; }
+        .morse-buffer { font-family: monospace; color: var(--accent); height: 22px; font-size: 1.2rem; letter-spacing: 3px; }
+        .output-box { width: 100%; height: 140px; background: #0a0a0a; color: var(--primary); font-family: 'Courier New', Courier, monospace; font-size: 1.4rem; padding: 12px; box-sizing: border-box; border: 1px solid var(--border); border-radius: 5px; overflow-y: auto; white-space: pre-wrap; cursor: crosshair; }
+        .note { font-size: 0.82rem; color: #999; margin-top: 10px; line-height: 1.4; }
+
+
+.morse-buffer {
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+            min-width: 0;
+            flex: 1;
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>
+
+        <span>⚡ CW Keyer, Decoder & Trainer (Zero-Latency Web App)</span>
+
+
+<div style="display:flex; gap:8px; align-items:center;">
+            <button id="langToggleBtn" class="secondary" style="padding:7px 10px;">🇬🇧 English</button>
+            <button id="toggleTrainerBtn" class="trainer-btn">🎓 Apri Generatore Esercizi</button>
+        </div>
+
+    </h1>
+
+    <div class="controls">
+        <div class="control-group">
+            <label>Modalità Ingresso:</label>
+            <select id="inputMode">
+                <option value="mouse" selected>Mouse USB Paddle / Vband</option>
+                <option value="vband">Tastiera</option>
+            </select>
+        </div>
+
+        <div class="control-group">
+            <label>Modo Keyer:</label>
+            <select id="keyMode">
+                <option value="iambicB" selected>Iambic Mode B</option>
+                <option value="iambicA">Iambic Mode A</option>
+                <option value="straight">Tasto Verticale</option>
+            </select>
+        </div>
+
+        <div class="control-group">
+            <label>Velocità Caratteri: <strong id="wpmVal">20</strong> WPM</label>
+            <input type="range" id="wpmSlider" min="8" max="45" value="20">
+        </div>
+
+        <div class="control-group">
+            <label>Spazio Farnsworth: <strong id="farnsworthVal">1x</strong></label>
+            <input type="range" id="farnsworthSlider" min="1" max="5" step="0.5" value="1">
+        </div>
+
+        <div class="control-group">
+            <label>Peso (Weight): <strong id="weightVal">50</strong>%</label>
+            <input type="range" id="weightSlider" min="30" max="70" value="50">
+        </div>
+
+        <div class="control-group">
+            <label>Tono Audio: <strong id="freqVal">650</strong> Hz</label>
+            <input type="range" id="freqSlider" min="400" max="900" step="10" value="650">
+        </div>
+    </div>
+
+    <div style="display:flex; gap:10px; margin-bottom:12px; flex-wrap:wrap;">
+        <button id="audioBtn">🔊 Attiva Audio</button>
+        <button id="micToggleBtn" class="secondary">🎙️ Decoder Microfono: OFF</button>
+        <button id="learnBtn" class="secondary">🎯 Impara Palette</button>
+        <button id="swapBtn" class="secondary">⇄ Inverti Palette</button>
+        <button id="saveBtn" class="secondary">💾 Salva TXT</button>
+        <button id="clearLogBtn" class="secondary">🧹 Pulisci Log</button>
+        <button id="clearBtn" class="secondary">🗑️ Pulisci Tutto</button>
+    </div>
+
+
+ <div class="mic-panel" id="micPanel">
+ <div class="mic-panel-header">
+            <span style="color:#90caf9; font-weight:600; font-size:0.92rem;" id="micHeaderTitle">🎙️ Decoder RX</span>
+            <label style="display:flex; align-items:center; gap:6px; font-size:0.88rem;" title="Centra il filtro sulla frequenza della nota CW ricevuta">
+                Filter: <strong id="micCenterFreq">700</strong> Hz
+                <input type="range" id="micFreqSlider" min="400" max="900" step="10" value="700" style="width:100px;">
+            </label>
+            <label style="display:flex; align-items:center; gap:6px; font-size:0.88rem;">
+
+              
+
+Speed: <strong id="micWpmVal" style="display:inline-block; width:24px; text-align:right; font-variant-numeric:tabular-nums;">20</strong> WPM
+
+                <input type="range" id="micWpmSlider" min="8" max="45" value="20" style="width:100px;">
+            </label>
+            <button id="micCloseOffBtn" class="skip-btn" style="padding:4px 10px; font-size:0.82rem;">⏹️ Spegni Microfono (OFF)</button>
+        </div>
+
+  <div class="mic-controls-row">
+            <div style="display:flex; align-items:center; gap:8px;">
+                <span id="micLevelLabel">Livello Segnale:</span>
+                <div class="mic-meter-wrap">
+                    <div class="mic-meter-fill" id="micMeterFill"></div>
+                    <div class="mic-threshold-marker" id="micThresholdMarker"></div>
+                </div>
+            </div>
+            <label style="display:flex; align-items:center; gap:6px;">
+                Threshold: <strong id="micThreshVal" style="display:inline-block; width:30px; text-align:right; font-variant-numeric:tabular-nums;">85</strong>
+                <input type="range" id="micThreshSlider" min="10" max="255" value="85" style="width:120px;">
+            </label>
+            <label style="display:flex; align-items:center; gap:6px;" title="Abbassa questo valore se il segnale USB della radio è troppo forte">
+                <span id="micGainLabel">Guadagno RX:</span> <strong id="micGainVal" style="display:inline-block; width:30px; text-align:right; font-variant-numeric:tabular-nums;">50</strong>%
+                <input type="range" id="micGainSlider" min="5" max="150" value="50" style="width:110px;">
+            </label>
+        </div>
+
+
+
+        <div class="mic-controls-row" style="border-top: 1px solid #263238; padding-top: 8px;">
+            <label style="display:flex; align-items:center; gap:5px; cursor:pointer;" title="Regola automaticamente la soglia tra rumore di fondo e segnale">
+                <input type="checkbox" id="micAutoThreshToggle"> 🎚️ Auto-Threshold
+            </label>
+            <label style="display:flex; align-items:center; gap:5px; cursor:pointer;" title="Adatta automaticamente i WPM alla velocità della stazione ricevuta">
+                <input type="checkbox" id="micAutoWpmToggle"> 🔄 Auto-WPM (RX)
+            </label>
+
+ <label style="display:flex; align-items:center; gap:5px; cursor:pointer;" title="Centra automaticamente il filtro sulla frequenza della nota CW ricevuta">
+                <input type="checkbox" id="micAutoPitchToggle"> 🎯 Auto-Pitch
+            </label>
+
+
+            <label style="display:flex; align-items:center; gap:5px; cursor:pointer;" title="Evita il fischio di ritorno se usi gli altoparlanti del PC">
+                <input type="checkbox" id="micSidetoneToggle"> <span id="micSidetoneLabel">Riproduci Sidetone locale</span>
+            </label>
+        </div>
+    </div>
+
+
+    <div class="paddle-row">
+        <div class="pad-area" id="padArea">
+            <div>⚡ <b>ZONA PADDLE ATTIVA (Posizione fissa: il cursore resta sempre qui dentro!)</b></div>
+            <div id="mappedKeys" style="color:#fff; font-family:monospace; font-size:0.85rem; margin-top:4px;">Sinistro = DIT | Destro/Centrale/Laterali = DAH</div>
+            <div style="color:#ffd180; font-family:monospace; font-size:0.82rem; margin-top:4px;">Modalità Tastiera: usa <b>CTRL sx</b> / <b>CTRL dx</b> oppure lettere <b>X</b> (DIT) e <b>Z</b> (DAH)</div>
+            <div style="color:#a5d6a7; font-family:monospace; font-size:0.82rem; margin-top:3px;">Per programmare altri tasti clicca su <b>Impara Palette</b></div>
+        </div>
+
+        <div class="skip-area" id="skipAreaBtn" title="Salta subito all'esercizio o carattere successivo">
+            <div style="font-size:1.15rem;">⏭️ SKIP</div>
+            <span class="sub">Salta al prossimo<br>(oppure tasto ESC)</span>
+        </div>
+    </div>
+
+    <div class="indicators">
+        <div class="ind-item"><span class="led" id="ledDit"></span> DIT</div>
+        <div class="ind-item"><span class="led" id="ledDah"></span> DAH</div>
+        <div class="ind-item"><span class="led" id="ledTx"></span> TX / SIDETONE</div>
+        <div class="ind-item"><span class="led" id="ledMic"></span> MIC RX</div>
+        <div class="ind-item" style="color:#888; font-size:0.85rem;" id="lastEvent">Pronto</div>
+    </div>
+
+   <div class="trainer-panel" id="trainerPanel">
+        <div class="trainer-header">
+
+            <div class="trainer-controls">
+                <label><span id="lblExType">Tipo Esercizio:</span>
+                    <select id="exType">
+                        <option value="single_letters" selected>Lettere Singole (es. K, M, R)</option>
+                        <option value="single_alnum">Caratteri Singoli Lettere + Numeri (es. A, 7, Z)</option>
+                        <option value="weak_review">🎯 Ripasso Mirato (Solo Errori / Saltati)</option>
+                        <option value="callsigns">Nominativi Radioamatoriali (es. IU1ABC, W1AW)</option>
+                        <option value="groups5">Gruppi da 5 Lettere (es. KMQRT)</option>
+                        <option value="alnum5">Gruppi Misti Lettere + Numeri (es. 7B2X9)</option>
+                        <option value="qcodes">Codici Q & Abbreviazioni CW (es. QTH, 73, RST)</option>
+
+
+<option value="freetext">✍️ Testo Libero (Free Text)</option>
+
+
+                   </select>
+                </label>
+
+                <label><span id="lblExCount">Quantità:</span>
+                    <select id="exCount">
+                        <option value="1" selected>1 elemento</option>
+                        <option value="2">2 elementi</option>
+                        <option value="3">3 elementi</option>
+                        <option value="5">5 elementi</option>
+                        <option value="10">10 elementi</option>
+                    </select>
+                </label>
+
+                <label><span id="lblExMode">Modalità:</span>
+                    <select id="exMode">
+                        <option value="rx" selected>🎧 Ascolto (Copia da audio)</option>
+                        <option value="tx">🖐️ Trasmissione (Ripeti col Paddle)</option>
+                    </select>
+                </label>
+            </div>
+
+
+
+            <div style="display:flex; gap:8px; align-items:center;">
+                <span class="streak-badge" id="streakBadge">Serie corretta: 0</span>
+                <button id="newExBtn">🎲 Nuovo</button>
+                <button id="skipExBtn" class="skip-btn">⏭️ Skip</button>
+                <button id="playExBtn" class="secondary">▶️ Riascolta</button>
+                <button id="stopExBtn" class="secondary">⏹️ Stop</button>
+            </div>
+        </div>
+
+        <div class="trainer-options-bar">
+            <div style="display:flex; flex-wrap:wrap; gap:14px; align-items:center;">
+
+
+ <label style="display:flex; align-items:center; gap:5px; cursor:pointer;">
+                    <input type="checkbox" id="showCharsToggle" checked> <span id="lblShowChars">Mostra caratteri esercizio</span>
+                </label>
+                <label style="display:flex; align-items:center; gap:5px; cursor:pointer;">
+                    <input type="checkbox" id="autoNextToggle" checked> <span id="lblAutoNext">⏩ Verifica & avanzamento automatico</span>
+                </label>
+                <label style="display:flex; align-items:center; gap:5px; cursor:pointer;">
+                    <input type="checkbox" id="smartRepeatToggle" checked> <span id="lblSmartRepeat">🎯 Ripeti spesso errori/skip</span>
+                </label>
+
+             
+            </div>
+            <div style="display:flex; gap:8px; align-items:center;">
+                <span class="weak-badge" id="weakListDisplay">Da ripassare: nessuno</span>
+                <button id="resetWeakBtn" class="secondary" style="padding:3px 7px; font-size:0.78rem;" title="Azzera lista errori">Azzera</button>
+            </div>
+        </div>
+
+<div class="answer-row" id="freeTextRow" style="display:none; margin-bottom:10px;">
+            <input type="text" id="freeTextInput" class="answer-input" placeholder="Scrivi qui il testo libero (es. CQ DE IU1ABC) e premi Nuovo..." value="CQ DE IU1ABC">
+        </div>
+
+
+
+
+
+
+        <div class="prompt-display" id="exDisplay">
+            <span>Premi "🎲 Nuovo" per iniziare...</span>
+        </div>
+
+        <div class="answer-row" id="rxAnswerRow">
+            <input type="text" id="userCopyInput" class="answer-input" placeholder="Digita ciò che hai copiato (o trasmettilo col paddle)...">
+            <button id="checkCopyBtn">✅ Verifica Copia</button>
+        </div>
+
+        <div class="answer-row" id="txAnswerRow" style="display:none;">
+
+
+
+<span id="txPromptLabel" style="color:#aaa; font-size:0.88rem;">Manipola i caratteri tenendo il mouse  nella Zona Paddle Attiva (se ti blocchi clicca su ⏭️ <b>SKIP</b> qui sopra):</span>
+
+
+            <button id="checkTxBtn">✅ Verifica Manuale</button>
+        </div>
+
+        <div class="result-box" id="exResultBox">
+            <span class="result-placeholder">Esito verifica (qui comparirà la correzione senza spostare la Zona Paddle)</span>
+        </div>
+    </div>
+
+    <div class="log-header">
+        <div class="morse-buffer" id="morseBuffer"></div>
+        <button id="clearLogInlineBtn" class="secondary" style="padding:4px 10px; font-size:0.82rem;" title="Svuota solo la finestra del testo decodificato senza toccare l'esercizio">🧹 Pulisci Log</button>
+    </div>
+    <div class="output-box" id="outputText"></div>
+
+    <div class="note" id="footerNote">
+ <strong>Differenza tra i pulsanti di pulizia:</strong> <b>🧹 Pulisci Log</b> svuota solo la finestra nera del testo decodificato (utile se hai sbagliato a trasmettere con il paddle e vuoi riprovare l'esercizio corrente da zero), mentre <b>🗑️ Pulisci Tutto</b> azzera anche il risultato della verifica.
+    </div>
+</div>
+
+<script>
+    const MORSE_MAP = {
+        ".-": "A", "-...": "B", "-.-.": "C", "-..": "D", ".": "E",
+        "..-.": "F", "--.": "G", "....": "H", "..": "I", ".---": "J",
+        "-.-": "K", ".-..": "L", "--": "M", "-.": "N", "---": "O",
+        ".--.": "P", "--.-": "Q", ".-.": "R", "...": "S", "-": "T",
+        "..-": "U", "...-": "V", ".--": "W", "-..-": "X", "-.--": "Y",
+        "--..": "Z",
+        "-----": "0", ".----": "1", "..---": "2", "...--": "3", "....-": "4",
+        ".....": "5", "-....": "6", "--...": "7", "---..": "8", "----.": "9",
+        ".-.-.-": ".", "--..--": ",", "..--..": "?", ".----.": "'",
+        "-.-.--": "!", "-..-.": "/", "-.--.": "(", "-.--.-": ")",
+        ".-...": "&", "---...": ":", "-.-.-.": ";", "-...-": "=",
+        ".-.-.": "+", "-....-": "-", "..--.-": "_", ".-..-.": "\"",
+        "...-..-": "$", ".--.-.": "@", "...-.-": " [SK] ", "-.-.-": " [KA] ",
+        ".-.-": " [AR] ", "........": " [ERR] "
+    };
+
+    const REVERSE_MORSE = {};
+    for (const [code, char] of Object.entries(MORSE_MAP)) {
+        if (char.length === 1) REVERSE_MORSE[char] = code;
+    }
+
+    let ditPressed = false, dahPressed = false, ditLatch = false, dahLatch = false, swapPaddles = false;
+    let keyerState = 'IDLE', stateEndTime = 0, currentElement = null, lastElement = null, bothSqueezedDuringElement = false;
+    let currentSymbol = "", lastToneEndTime = 0, charDecoded = true, spaceAdded = true;
+    let learnStep = 0, customDitId = null, customDahId = null;
+    let audioCtx = null, oscillator = null, gainNode = null, toneActive = false;
+
+ let micActive = false, micStream = null, micSource = null, micGainNode = null, micFilter = null, micAnalyser = null;
+
+    let micToneDetected = false, micToneStartTime = 0;
+
+    let currentTargetText = "", isPlayingExercise = false, exerciseTimers = [], autoNextTimer = null;
+    let correctStreak = 0, exerciseCompleted = false, weakWeights = {};
+
+    const inputMode = document.getElementById('inputMode');
+    const keyMode = document.getElementById('keyMode');
+    const wpmSlider = document.getElementById('wpmSlider');
+    const wpmVal = document.getElementById('wpmVal');
+    const farnsworthSlider = document.getElementById('farnsworthSlider');
+    const farnsworthVal = document.getElementById('farnsworthVal');
+    const weightSlider = document.getElementById('weightSlider');
+    const weightVal = document.getElementById('weightVal');
+    const freqSlider = document.getElementById('freqSlider');
+    const freqVal = document.getElementById('freqVal');
+    const audioBtn = document.getElementById('audioBtn');
+    const learnBtn = document.getElementById('learnBtn');
+    const swapBtn = document.getElementById('swapBtn');
+    const saveBtn = document.getElementById('saveBtn');
+    const clearLogBtn = document.getElementById('clearLogBtn');
+    const clearLogInlineBtn = document.getElementById('clearLogInlineBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const ledDit = document.getElementById('ledDit');
+    const ledDah = document.getElementById('ledDah');
+    const ledTx = document.getElementById('ledTx');
+    const ledMic = document.getElementById('ledMic');
+    const morseBuffer = document.getElementById('morseBuffer');
+    const outputText = document.getElementById('outputText');
+    const lastEvent = document.getElementById('lastEvent');
+    const mappedKeys = document.getElementById('mappedKeys');
+
+    const micToggleBtn = document.getElementById('micToggleBtn');
+    const micCloseOffBtn = document.getElementById('micCloseOffBtn');
+    const micPanel = document.getElementById('micPanel');
+    const micCenterFreq = document.getElementById('micCenterFreq');
+    const micMeterFill = document.getElementById('micMeterFill');
+    const micThresholdMarker = document.getElementById('micThresholdMarker');
+    const micThreshSlider = document.getElementById('micThreshSlider');
+    const micThreshVal = document.getElementById('micThreshVal');
+    const micSidetoneToggle = document.getElementById('micSidetoneToggle');
+const micAutoWpmToggle = document.getElementById('micAutoWpmToggle');
+
+
+const micAutoPitchToggle = document.getElementById('micAutoPitchToggle');
+let pitchAnalyser = null;
+let pitchHistory = [ ];
+
+
+
+
+
+
+const micAutoThreshToggle = document.getElementById('micAutoThreshToggle');
+    let noiseFloor = 25;
+    let signalCeiling = 140;
+
+    let estimatedDitSec = 0.06;
+
+let ditHistory = [ ];
+
+ const micGainSlider = document.getElementById('micGainSlider');
+    const micGainVal = document.getElementById('micGainVal');
+
+    micGainSlider.addEventListener('input', () => {
+        micGainVal.textContent = micGainSlider.value;
+        if (micGainNode && audioCtx) {
+            micGainNode.gain.setValueAtTime(parseInt(micGainSlider.value) / 100, audioCtx.currentTime);
+        }
+    });
+
+    const toggleTrainerBtn = document.getElementById('toggleTrainerBtn');
+    const trainerPanel = document.getElementById('trainerPanel');
+    const exType = document.getElementById('exType');
+
+
+    const freeTextRow = document.getElementById('freeTextRow');
+    const freeTextInput = document.getElementById('freeTextInput');
+
+    exType.addEventListener('change', () => {
+        const isFree = exType.value === 'freetext';
+        freeTextRow.style.display = isFree ? 'flex' : 'none';
+        exCount.parentElement.style.display = isFree ? 'none' : 'inline-block';
+        if (isFree) freeTextInput.focus();
+    });
+
+    freeTextInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { e.preventDefault(); skipCurrentExercise(); return; }
+        e.stopPropagation();
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            startNewExercise(false);
+        }
+    });
+
+
+
+    const exCount = document.getElementById('exCount');
+    const exMode = document.getElementById('exMode');
+    const showCharsToggle = document.getElementById('showCharsToggle');
+    const autoNextToggle = document.getElementById('autoNextToggle');
+    const smartRepeatToggle = document.getElementById('smartRepeatToggle');
+    const weakListDisplay = document.getElementById('weakListDisplay');
+    const resetWeakBtn = document.getElementById('resetWeakBtn');
+    const streakBadge = document.getElementById('streakBadge');
+    const newExBtn = document.getElementById('newExBtn');
+    const skipExBtn = document.getElementById('skipExBtn');
+    const skipAreaBtn = document.getElementById('skipAreaBtn');
+    const playExBtn = document.getElementById('playExBtn');
+    const stopExBtn = document.getElementById('stopExBtn');
+    const exDisplay = document.getElementById('exDisplay');
+    const rxAnswerRow = document.getElementById('rxAnswerRow');
+    const txAnswerRow = document.getElementById('txAnswerRow');
+    const userCopyInput = document.getElementById('userCopyInput');
+    const checkCopyBtn = document.getElementById('checkCopyBtn');
+    const checkTxBtn = document.getElementById('checkTxBtn');
+    const exResultBox = document.getElementById('exResultBox');
+
+    function updateWeakDisplay() {
+        const entries = Object.entries(weakWeights).filter(([_, w]) => w > 0).sort((a, b) => b[1] - a[1]);
+
+
+ weakListDisplay.textContent = entries.length === 0
+            ? (currentLang === 'en' ? "To review: none" : "Da ripassare: nessuno")
+            : (currentLang === 'en' ? "To review: " : "Da ripassare: ") + entries.slice(0, 8).map(([ch, w]) => `${ch}(${w})`).join(" ");
+
+
+    }
+    function recordWeakChars(text, boost = 2) {
+        for (const ch of text.toUpperCase()) { if (REVERSE_MORSE[ch]) weakWeights[ch] = Math.min(8, (weakWeights[ch] || 0) + boost); }
+        updateWeakDisplay();
+    }
+    function rewardCorrectChars(text) {
+        for (const ch of text.toUpperCase()) {
+            if (weakWeights[ch] > 0) { weakWeights[ch]--; if (weakWeights[ch] === 0) delete weakWeights[ch]; }
+        }
+        updateWeakDisplay();
+    }
+    resetWeakBtn.addEventListener('click', (e) => { e.stopPropagation(); weakWeights = {}; updateWeakDisplay(); });
+
+    function getBaseDitSec() { return 1.2 / parseInt(wpmSlider.value); }
+    function getFarnsworthFactor() { return parseFloat(farnsworthSlider.value); }
+    function getWeightedTimings() {
+        const base = getBaseDitSec();
+        const w = parseInt(weightSlider.value) / 100;
+        const delta = (w - 0.5) * 2 * base;
+        return { base, ditDur: Math.max(0.015, base + delta), dahDur: Math.max(0.030, (base * 3) + delta), gapDur: Math.max(0.015, base - delta) };
+
+    }
+
+  const micWpmSlider = document.getElementById('micWpmSlider');
+    const micWpmVal = document.getElementById('micWpmVal');
+
+    wpmSlider.addEventListener('input', () => {
+        document.getElementById('wpmVal').textContent = wpmSlider.value;
+        if (micWpmSlider) { micWpmSlider.value = wpmSlider.value; micWpmVal.textContent = wpmSlider.value; }
+    });
+
+    if (micWpmSlider) {
+        micWpmSlider.addEventListener('input', () => {
+            wpmSlider.value = micWpmSlider.value;
+            document.getElementById('wpmVal').textContent = micWpmSlider.value;
+            micWpmVal.textContent = micWpmSlider.value;
+        });
+        micWpmSlider.addEventListener('change', saveCwSettings);
+    }
+
+
+
+
+    farnsworthSlider.addEventListener('input', () => document.getElementById('farnsworthVal').textContent = farnsworthSlider.value + "x");
+    weightSlider.addEventListener('input', () => document.getElementById('weightVal').textContent = weightSlider.value);
+
+
+   const micFreqSlider = document.getElementById('micFreqSlider');
+
+    function syncCwFrequency(val) {
+        freqSlider.value = val;
+        document.getElementById('freqVal').textContent = val;
+        const mcf = document.getElementById('micCenterFreq');
+        if (mcf) mcf.textContent = val;
+        if (micFreqSlider) micFreqSlider.value = val;
+        if (micFilter && audioCtx) {
+            micFilter.frequency.setValueAtTime(parseFloat(val), audioCtx.currentTime);
+        }
+    }
+
+    freqSlider.addEventListener('input', () => syncCwFrequency(freqSlider.value));
+
+    if (micFreqSlider) {
+        micFreqSlider.addEventListener('input', () => syncCwFrequency(micFreqSlider.value));
+        micFreqSlider.addEventListener('change', saveCwSettings);
+    }
+
+
+
+
+    function updateThresholdMarker() {
+        const val = parseInt(micThreshSlider.value);
+        micThreshVal.textContent = val;
+        micThresholdMarker.style.left = Math.min(100, (val / 255) * 100) + "%";
+    }
+    micThreshSlider.addEventListener('input', updateThresholdMarker);
+    updateThresholdMarker();
+    // ==================== SALVATAGGIO AUTOMATICO SETTAGGI ====================
+    function saveCwSettings() {
+        const settings = {
+            wpm: wpmSlider.value,
+            farnsworth: farnsworthSlider.value,
+            weight: weightSlider.value,
+            freq: freqSlider.value,
+            micThresh: micThreshSlider.value,
+            micGain: micGainSlider.value
+        };
+        localStorage.setItem('cw_trainer_settings', JSON.stringify(settings));
+    }
+
+    function loadCwSettings() {
+        try {
+            const saved = JSON.parse(localStorage.getItem('cw_trainer_settings'));
+            if (!saved) return;
+
+if (saved.wpm) { wpmSlider.value = saved.wpm; wpmVal.textContent = saved.wpm; if (micWpmSlider) { micWpmSlider.value = saved.wpm; micWpmVal.textContent = saved.wpm; } }
+
+            
+
+            if (saved.farnsworth) { farnsworthSlider.value = saved.farnsworth; farnsworthVal.textContent = saved.farnsworth + "x"; }
+            if (saved.weight) { weightSlider.value = saved.weight; weightVal.textContent = saved.weight; }
+
+
+if (saved.freq) { syncCwFrequency(saved.freq); }
+
+         
+
+            if (saved.micThresh) { micThreshSlider.value = saved.micThresh; updateThresholdMarker(); }
+            if (saved.micGain) { micGainSlider.value = saved.micGain; micGainVal.textContent = saved.micGain; }
+        } catch (e) {}
+    }
+
+    wpmSlider.addEventListener('change', saveCwSettings);
+    farnsworthSlider.addEventListener('change', saveCwSettings);
+    weightSlider.addEventListener('change', saveCwSettings);
+    freqSlider.addEventListener('change', saveCwSettings);
+    micThreshSlider.addEventListener('change', saveCwSettings);
+    micGainSlider.addEventListener('change', saveCwSettings);
+    loadCwSettings();
+
+
+    // ==================== SELETTORE LINGUA IT / EN COMPLETO ====================
+    let currentLang = localStorage.getItem('cw_trainer_lang') || 'it';
+    const langToggleBtn = document.getElementById('langToggleBtn');
+    const footerNote = document.getElementById('footerNote');
+    const padArea = document.getElementById('padArea');
+
+    const I18N = {
+        it: {
+           
+
+langBtn: `<svg width="18" height="12" viewBox="0 0 60 30" style="vertical-align:middle; margin-right:5px; border-radius:2px;"><rect width="60" height="30" fill="#012169"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6"/><path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10"/><path d="M30,0 v30 M0,15 h60" stroke="#C8102E" stroke-width="6"/></svg>English`,
+
+            trainerOpen: "✖️ Chiudi Esercizi",
+            trainerClosed: "🎓 Apri Generatore Esercizi",
+            inputModeOpt: ["Mouse USB Paddle / Vband", "Tastiera"],
+            keyModeOpt: ["Iambic Mode B", "Iambic Mode A", "Tasto Verticale"],
+            audioBtnOff: "🔊 Attiva Audio",
+            audioBtnOn: "🔊 Audio Attivo",
+            micBtnOff: "🎙️ Decoder Microfono: OFF",
+            micBtnOn: "🎙️ Decoder Microfono: ON",
+            learnBtn: "🎯 Impara Palette",
+            swapBtnOff: "⇄ Inverti Palette",
+            swapBtnOn: "⇄ Palette Invertite",
+            saveBtn: "💾 Salva TXT",
+            clearLogBtn: "🧹 Pulisci Log",
+            clearBtn: "🗑️ Pulisci Tutto",
+            micOffBtn: "⏹️ Spegni Microfono (OFF)",
+            skipTitle: "Salta al prossimo<br>(oppure tasto ESC)",
+            padHtml: `
+                <div>⚡ <b>ZONA PADDLE ATTIVA (Posizione fissa: il cursore resta sempre qui dentro!)</b></div>
+                <div id="mappedKeys" style="color:#fff; font-family:monospace; font-size:0.85rem; margin-top:4px;">Sinistro = DIT | Destro/Centrale/Laterali = DAH</div>
+                <div style="color:#ffd180; font-family:monospace; font-size:0.82rem; margin-top:4px;">Modalità Tastiera: usa <b>CTRL sx</b> / <b>CTRL dx</b> oppure lettere <b>X</b> (DIT) e <b>Z</b> (DAH)</div>
+                <div style="color:#a5d6a7; font-family:monospace; font-size:0.82rem; margin-top:3px;">Per programmare altri tasti clicca su <b>Impara Palette</b></div>
+            `,
+            exTypeOpt: [
+                "Lettere Singole (es. K, M, R)",
+                "Caratteri Singoli Lettere + Numeri (es. A, 7, Z)",
+                "🎯 Ripasso Mirato (Solo Errori / Saltati)",
+                "Nominativi Radioamatoriali (es. IU1ABC, W1AW)",
+                "Gruppi da 5 Lettere (es. KMQRT)",
+                "Gruppi Misti Lettere + Numeri (es. 7B2X9)",
+                "Codici Q & Abbreviazioni CW (es. QTH, 73, RST)",
+
+"✍️ Testo Libero (Free Text)"
+
+
+
+            ],
+            exModeOpt: ["🎧 Ascolto (Copia da audio)", "🖐️ Trasmissione (Ripeti col Paddle)"],
+            newExBtn: "🎲 Nuovo",
+            skipExBtn: "⏭️ Skip",
+            playExBtn: "▶ Riascolta",
+            stopExBtn: "⏹️ Stop",
+            resetWeakBtn: "Azzera",
+            copyPlaceholder: "Digita ciò che hai copiato (o trasmettilo col paddle)...",
+            checkCopyBtn: "✅ Verifica Copia",
+            checkTxBtn: "✅ Verifica Manuale",
+            resultPlaceholder: "Esito verifica (qui comparirà la correzione senza spostare la Zona Paddle)",
+            footerHtml: `<strong>Differenza tra i pulsanti di pulizia:</strong> <b>🧹 Pulisci Log</b> svuota solo la finestra nera del testo decodificato (utile se hai sbagliato a trasmettere con il paddle e vuoi riprovare l'esercizio corrente da zero), mentre <b>🗑️ Pulisci Tutto</b> azzera anche il risultato della verifica.`
+        },
+        en: {
+
+langBtn: `<svg width="18" height="12" viewBox="0 0 3 2" style="vertical-align:middle; margin-right:5px; border-radius:2px;"><rect width="1" height="2" x="0" fill="#009246"/><rect width="1" height="2" x="1" fill="#fff"/><rect width="1" height="2" x="2" fill="#ce2b37"/></svg>Italiano`,
+           
+            trainerOpen: "✖️ Close Trainer",
+            trainerClosed: "🎓 Open Exercise Trainer",
+            inputModeOpt: ["USB Paddle Mouse / Vband", "Keyboard"],
+            keyModeOpt: ["Iambic Mode B", "Iambic Mode A", "Straight Key"],
+            audioBtnOff: "🔊 Enable Audio",
+            audioBtnOn: "🔊 Audio Active",
+            micBtnOff: "🎙️ Mic Decoder: OFF",
+            micBtnOn: "🎙️ Mic Decoder: ON",
+            learnBtn: "🎯 Learn Paddles",
+            swapBtnOff: "⇄ Swap Paddles",
+            swapBtnOn: "⇄ Paddles Swapped",
+            saveBtn: "💾 Save TXT",
+            clearLogBtn: "🧹 Clear Log",
+            clearBtn: "🗑️ Clear All",
+            micOffBtn: "⏹️ Turn Mic OFF",
+            skipTitle: "Skip to next<br>(or press ESC)",
+            padHtml: `
+                <div>⚡ <b>ACTIVE PADDLE ZONE (Fixed position: keep your cursor inside here!)</b></div>
+                <div id="mappedKeys" style="color:#fff; font-family:monospace; font-size:0.85rem; margin-top:4px;">Left Click = DIT | Right/Middle/Side Buttons = DAH</div>
+                <div style="color:#ffd180; font-family:monospace; font-size:0.82rem; margin-top:4px;">Keyboard Mode: use <b>Left CTRL</b> / <b>Right CTRL</b> or keys <b>X</b> (DIT) and <b>Z</b> (DAH)</div>
+                <div style="color:#a5d6a7; font-family:monospace; font-size:0.82rem; margin-top:3px;">To assign custom keys click on <b>Learn Paddles</b></div>
+            `,
+            exTypeOpt: [
+                "Single Letters (e.g. K, M, R)",
+                "Single Alphanumeric (e.g. A, 7, Z)",
+                "🎯 Targeted Review (Errors / Skipped)",
+                "Amateur Radio Callsigns (e.g. IU1ABC, W1AW)",
+                "5-Letter Groups (e.g. KMQRT)",
+                "Mixed Alphanumeric Groups (e.g. 7B2X9)",
+                "Q-Codes & CW Abbreviations (e.g. QTH, 73, RST)",
+
+"✍️ Free Text (Custom words / callsign)"
+
+            ],
+            exModeOpt: ["🎧 RX Copy (Listen to audio)", "🖐️ TX Practice (Send with Paddle)"],
+            newExBtn: "🎲 New",
+            skipExBtn: "⏭️ Skip",
+            playExBtn: "▶ Replay",
+            stopExBtn: "⏹️ Stop",
+            resetWeakBtn: "Reset",
+            copyPlaceholder: "Type what you copied (or send it with paddle)...",
+            checkCopyBtn: "✅ Check Copy",
+            checkTxBtn: "✅ Manual Check",
+            resultPlaceholder: "Verification result (correction appears here without shifting the Paddle Zone)",
+            footerHtml: `<strong>Difference between clear buttons:</strong> <b>🧹 Clear Log</b> empties only the black decoded text window (useful if you made a mistake sending with the paddle and want to retry the current exercise from scratch), while <b>🗑️ Clear All</b> also resets the verification result.`
+        }
+    };
+
+    function applyLanguage(lang) {
+        currentLang = lang;
+        localStorage.setItem('cw_trainer_lang', lang);
+        const t = I18N[lang];
+
+        langToggleBtn.innerHTML = t.langBtn;
+        toggleTrainerBtn.textContent = trainerPanel.classList.contains('open') ? t.trainerOpen : t.trainerClosed;
+
+        Array.from(inputMode.options).forEach((opt, i) => { if (t.inputModeOpt[i]) opt.textContent = t.inputModeOpt[i]; });
+        Array.from(keyMode.options).forEach((opt, i) => { if (t.keyModeOpt[i]) opt.textContent = t.keyModeOpt[i]; });
+
+        audioBtn.textContent = audioCtx ? t.audioBtnOn : t.audioBtnOff;
+        micToggleBtn.textContent = micActive ? t.micBtnOn : t.micBtnOff;
+        learnBtn.textContent = t.learnBtn;
+        swapBtn.textContent = swapPaddles ? t.swapBtnOn : t.swapBtnOff;
+        saveBtn.textContent = t.saveBtn;
+        clearLogBtn.textContent = t.clearLogBtn;
+        clearLogInlineBtn.textContent = t.clearLogBtn;
+        clearBtn.textContent = t.clearBtn;
+        micCloseOffBtn.textContent = t.micOffBtn;
+
+        const skipSub = skipAreaBtn.querySelector('.sub');
+        if (skipSub) skipSub.innerHTML = t.skipTitle;
+
+        if (padArea) {
+            padArea.innerHTML = t.padHtml;
+            if (customDitId && customDahId) {
+                document.getElementById('mappedKeys').textContent = `DIT: ${customDitId} | DAH: ${customDahId}`;
+            }
+        }
+
+        Array.from(exType.options).forEach((opt, i) => { if (t.exTypeOpt[i]) opt.textContent = t.exTypeOpt[i]; });
+        Array.from(exMode.options).forEach((opt, i) => { if (t.exModeOpt[i]) opt.textContent = t.exModeOpt[i]; });
+
+        newExBtn.textContent = t.newExBtn;
+        skipExBtn.textContent = t.skipExBtn;
+        playExBtn.textContent = t.playExBtn;
+        stopExBtn.textContent = t.stopExBtn;
+        resetWeakBtn.textContent = t.resetWeakBtn;
+        userCopyInput.placeholder = t.copyPlaceholder;
+
+if (freeTextInput) {
+            freeTextInput.placeholder = lang === 'en'
+                ? "Enter your custom text here (e.g. CQ DE IU1ABC) and press New..."
+                : "Scrivi qui il testo libero (es. CQ DE IU1ABC) e premi Nuovo...";
+        }
+
+
+        checkCopyBtn.textContent = t.checkCopyBtn;
+        checkTxBtn.textContent = t.checkTxBtn;
+
+        const resPlaceholder = exResultBox.querySelector('.result-placeholder');
+        if (resPlaceholder) resPlaceholder.textContent = t.resultPlaceholder;
+
+
+
+        if (footerNote) footerNote.innerHTML = t.footerHtml;
+if (lastEvent && (lastEvent.textContent === "Pronto" || lastEvent.textContent === "Ready")) {
+            lastEvent.textContent = lang === 'en' ? "Ready" : "Pronto";
+        }
+
+
+ const txPrompt = document.getElementById('txPromptLabel');
+        if (txPrompt) {
+            txPrompt.innerHTML = lang === 'en'
+                ? `Key the characters while keeping the mouse inside the Active Paddle Zone (if stuck click ⏭️ <b>SKIP</b> above):`
+                : `Manipola i caratteri tenendo il mouse nella Zona Paddle Attiva (se ti blocchi clicca su ⏭️ <b>SKIP</b> qui sopra):`;
+        }
+
+
+
+
+const micTitle = document.getElementById('micHeaderTitle');
+        if (micTitle) {
+            micTitle.textContent = lang === 'en' ? "🎙️ RX Decoder" : "🎙️ Decoder RX";
+        }
+
+
+
+
+        const micLvl = document.getElementById('micLevelLabel');
+        if (micLvl) micLvl.textContent = lang === 'en' ? "Signal Level:" : "Livello Segnale:";
+
+        const micSide = document.getElementById('micSidetoneLabel');
+        if (micSide) micSide.textContent = lang === 'en' ? "Play local Sidetone" : "Riproduci Sidetone locale";
+
+        const micGainLbl = document.getElementById('micGainLabel');
+        if (micGainLbl) micGainLbl.textContent = lang === 'en' ? "RX Gain:" : "Guadagno RX:";
+
+ if (micGainLbl && micGainLbl.parentElement) {
+            micGainLbl.parentElement.title = lang === 'en'
+                ? "Lower this value if the radio USB audio signal is too strong"
+                : "Abbassa questo valore se il segnale USB della radio è troppo forte";
+        }
+
+
+
+        const lblExType = document.getElementById('lblExType');
+        if (lblExType) lblExType.textContent = lang === 'en' ? "Exercise Type:" : "Tipo Esercizio:";
+
+        const lblExCount = document.getElementById('lblExCount');
+        if (lblExCount) lblExCount.textContent = lang === 'en' ? "Quantity:" : "Quantità:";
+
+        const lblExMode = document.getElementById('lblExMode');
+        if (lblExMode) lblExMode.textContent = lang === 'en' ? "Mode:" : "Modalità:";
+
+        const countOptsEn = ["1 item", "2 items", "3 items", "5 items", "10 items"];
+        const countOptsIt = ["1 elemento", "2 elementi", "3 elementi", "5 elementi", "10 elementi"];
+        Array.from(exCount.options).forEach((opt, i) => {
+            opt.textContent = lang === 'en' ? countOptsEn[i] : countOptsIt[i];
+        });
+
+        const lblShowChars = document.getElementById('lblShowChars');
+        if (lblShowChars) lblShowChars.textContent = lang === 'en' ? "Show exercise characters" : "Mostra caratteri esercizio";
+
+        const lblAutoNext = document.getElementById('lblAutoNext');
+        if (lblAutoNext) lblAutoNext.textContent = lang === 'en' ? "⏩ Auto-check & next" : "⏩ Verifica & avanzamento automatico";
+
+        const lblSmartRepeat = document.getElementById('lblSmartRepeat');
+        if (lblSmartRepeat) lblSmartRepeat.textContent = lang === 'en' ? "🎯 Repeat errors/skipped often" : "🎯 Ripeti spesso errori/skip";
+
+        streakBadge.textContent = (lang === 'en' ? "Correct streak: " : "Serie corretta: ") + correctStreak;
+        updateWeakDisplay();
+
+        if (!currentTargetText) {
+            exDisplay.innerHTML = lang === 'en'
+                ? `<span>Press "🎲 New" to start...</span>`
+                : `<span>Premi "🎲 Nuovo" per iniziare...</span>`;
+        }
+
+
+        const labels = document.querySelectorAll('.control-group label');
+        if (labels.length >= 6) {
+            labels[0].textContent = lang === 'en' ? "Input Mode:" : "Modalità Ingresso:";
+            labels[1].textContent = lang === 'en' ? "Keyer Mode:" : "Modo Keyer:";
+            labels[2].innerHTML = (lang === 'en' ? "Character Speed: " : "Velocità Caratteri: ") + `<strong id="wpmVal">${wpmSlider.value}</strong> WPM`;
+            labels[3].innerHTML = (lang === 'en' ? "Farnsworth Spacing: " : "Spazio Farnsworth: ") + `<strong id="farnsworthVal">${farnsworthSlider.value}x</strong>`;
+            labels[4].innerHTML = (lang === 'en' ? "Weight: " : "Peso (Weight): ") + `<strong id="weightVal">${weightSlider.value}</strong>%`;
+            labels[5].innerHTML = (lang === 'en' ? "Audio Pitch: " : "Tono Audio: ") + `<strong id="freqVal">${freqSlider.value}</strong> Hz`;
+        }
+    }
+
+    langToggleBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        applyLanguage(currentLang === 'it' ? 'en' : 'it');
+    });
+
+    applyLanguage(currentLang);
+
+
+
+
+
+
+
+
+
+
+    swapBtn.addEventListener('click', (e) => { e.stopPropagation(); swapPaddles = !swapPaddles; swapBtn.textContent = swapPaddles ? "⇄ Palette Invertite" : "⇄ Inverti Palette"; });
+    saveBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const text = outputText.textContent.trim();
+        if (!text) return;
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+        a.download = `cw-log-${new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')}.txt`;
+        a.click();
+    });
+
+    function clearLogOnly() { outputText.textContent = ""; morseBuffer.textContent = ""; currentSymbol = ""; charDecoded = true; spaceAdded = true; }
+if (morseBuffer.textContent.length > 35) morseBuffer.textContent = morseBuffer.textContent.slice(-35);
+
+    clearLogBtn.addEventListener('click', (e) => { e.stopPropagation(); clearLogOnly(); });
+    clearLogInlineBtn.addEventListener('click', (e) => { e.stopPropagation(); clearLogOnly(); });
+    clearBtn.addEventListener('click', (e) => {
+        e.stopPropagation(); clearLogOnly();
+        exDisplay.classList.remove('ok-flash', 'err-flash');
+        exResultBox.innerHTML = `<span class="result-placeholder">Esito verifica (qui comparirà la correzione senza spostare la Zona Paddle)</span>`;
+    });
+
+    learnBtn.addEventListener('click', (e) => {
+        e.stopPropagation(); learnStep = 1; customDitId = null; customDahId = null;
+        learnBtn.textContent = "⏳ Premi paletta DIT nella Zona Paddle...";
+        learnBtn.style.backgroundColor = "#ff9100"; learnBtn.style.color = "#000";
+    });
+
+    function initAudio() {
+        if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+            oscillator = audioCtx.createOscillator();
+            gainNode = audioCtx.createGain();
+            oscillator.type = 'sine';
+            oscillator.frequency.setValueAtTime(freqSlider.value, audioCtx.currentTime);
+            gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
+            oscillator.connect(gainNode);
+gainNode.connect(audioCtx.destination);
+            oscillator.start();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+
+       
+  audioBtn.textContent = I18N[currentLang].audioBtnOn;
+
+
+        audioBtn.classList.add('active-audio');
+    }
+    audioBtn.addEventListener('click', (e) => { e.stopPropagation(); initAudio(); scheduleTone(true, audioCtx.currentTime); scheduleTone(false, audioCtx.currentTime + 0.06); });
+
+   let activeToneOsc = null;
+    let activeToneGain = null;
+
+    function scheduleTone(on, exactTime) {
+        if (!audioCtx) initAudio();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const t = Math.max(exactTime, audioCtx.currentTime);
+
+        if (on) {
+            // Chiude eventuale tono precedente ancora aperto per evitare suoni continui
+            if (activeToneOsc && activeToneGain) {
+                try {
+                    activeToneGain.gain.cancelScheduledValues(t);
+                    activeToneGain.gain.setTargetAtTime(0, t, 0.002);
+                    activeToneOsc.stop(t + 0.015);
+                } catch (e) {}
+            }
+            const osc = audioCtx.createOscillator();
+            const gn = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(parseFloat(freqSlider.value), t);
+            gn.gain.setValueAtTime(0.0001, t);
+            gn.gain.linearRampToValueAtTime(0.5, t + 0.004);
+            osc.connect(gn);
+            gn.connect(audioCtx.destination);
+            osc.start(t);
+            activeToneOsc = osc;
+            activeToneGain = gn;
+        } else {
+            if (activeToneOsc && activeToneGain) {
+                try {
+                    activeToneGain.gain.cancelScheduledValues(t);
+                    activeToneGain.gain.setValueAtTime(activeToneGain.gain.value, t);
+                    activeToneGain.gain.linearRampToValueAtTime(0.0001, t + 0.004);
+                    activeToneOsc.stop(t + 0.01);
+                } catch (e) {}
+                activeToneOsc = null;
+                activeToneGain = null;
+            }
+        }
+        toneActive = on;
+        ledTx.classList.toggle('tx-on', on);
+    }
+
+
+    async function startMicDecoder() {
+        try {
+            initAudio();
+            micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+            micSource = audioCtx.createMediaStreamSource(micStream);
+
+micGainNode = audioCtx.createGain();
+            micGainNode.gain.setValueAtTime(parseInt(micGainSlider.value) / 100, audioCtx.currentTime);
+
+            micFilter = audioCtx.createBiquadFilter();
+            micFilter.type = 'bandpass';
+            micFilter.frequency.setValueAtTime(parseFloat(freqSlider.value), audioCtx.currentTime);
+
+micFilter.Q.setValueAtTime(20, audioCtx.currentTime);
+
+            micAnalyser = audioCtx.createAnalyser();
+            micAnalyser.fftSize = 256;
+            micAnalyser.smoothingTimeConstant = 0.10;
+           
+micAnalyser.minDecibels = -65;
+            micAnalyser.maxDecibels = -10;
+
+
+            micSource.connect(micGainNode);
+            micGainNode.connect(micFilter);
+
+pitchAnalyser = audioCtx.createAnalyser( );
+       pitchAnalyser.fftSize = 4096;
+       pitchAnalyser.smoothingTimeConstant = 0.2;
+       pitchHistory = [ ];
+       micGainNode.connect(pitchAnalyser);
+
+
+
+
+            micFilter.connect(micAnalyser);
+           
+ estimatedDitSec = getBaseDitSec();
+            noiseFloor = 100;
+            signalCeiling = 220;
+
+
+            micActive = true; micToneDetected = false;
+
+
+
+ micToggleBtn.textContent = I18N[currentLang].micBtnOn;
+
+            micToggleBtn.classList.remove('secondary'); micToggleBtn.classList.add('mic-on');
+            micPanel.classList.add('open');
+            lastEvent.textContent = (currentLang === 'en' ? "MIC RX Active" : "MIC RX Attivo");
+        } catch (err) {
+            alert("Impossibile accedere al microfono: " + err.message);
+        }
+    }
+
+    function stopMicDecoder() {
+        micActive = false;
+        if (micToneDetected) { micToneDetected = false; if (micSidetoneToggle.checked) scheduleTone(false, audioCtx.currentTime); }
+        if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+        if (micSource) { try { micSource.disconnect(); } catch (_) {} micSource = null; }
+
+
+        
+     micToggleBtn.textContent = I18N[currentLang].micBtnOff;
+
+        micToggleBtn.classList.remove('mic-on'); micToggleBtn.classList.add('secondary');
+        micPanel.classList.remove('open');
+        micMeterFill.style.width = "0%";
+        ledMic.classList.remove('mic-led-on');
+        lastEvent.textContent = (currentLang === 'en' ? "MIC RX OFF" : "MIC RX Spento");
+    }
+
+    micToggleBtn.addEventListener('click', (e) => { e.stopPropagation(); if (!micActive) startMicDecoder(); else stopMicDecoder(); });
+    micCloseOffBtn.addEventListener('click', (e) => { e.stopPropagation(); stopMicDecoder(); });
+
+    function processMicInput(now, base) {
+        if (!micActive || !micAnalyser) return;
+        const dataArray = new Uint8Array(micAnalyser.frequencyBinCount);
+        micAnalyser.getByteFrequencyData(dataArray);
+        let peak = 0;
+        for (let i = 0; i < dataArray.length; i++) { if (dataArray[i] > peak) peak = dataArray[i]; }
+
+        micMeterFill.style.width = Math.min(100, (peak / 255) * 100) + "%";
+
+
+ if (micAutoThreshToggle.checked) {
+            if (peak <= noiseFloor) {
+                noiseFloor = (noiseFloor * 0.80) + (peak * 0.20);
+            } else {
+                noiseFloor = (noiseFloor * 0.996) + (peak * 0.004);
+            }
+
+            if (peak >= signalCeiling) {
+                signalCeiling = (signalCeiling * 0.60) + (peak * 0.40);
+            } else {
+                signalCeiling = Math.max(noiseFloor + 12, signalCeiling * 0.996);
+            }
+
+            const autoThresh = Math.min(248, Math.max(15, Math.round(noiseFloor + (signalCeiling - noiseFloor) * 0.60)));
+            if (Math.abs(parseInt(micThreshSlider.value) - autoThresh) >= 1) {
+                micThreshSlider.value = autoThresh;
+                updateThresholdMarker();
+            }
+        }
+
+if (micAutoPitchToggle && micAutoPitchToggle.checked && pitchAnalyser && audioCtx) {
+            const pBins = new Uint8Array(pitchAnalyser.frequencyBinCount);
+            pitchAnalyser.getByteFrequencyData(pBins);
+            const hzPerBin = audioCtx.sampleRate / pitchAnalyser.fftSize;
+            const minBin = Math.floor(400 / hzPerBin);
+            const maxBin = Math.ceil(900 / hzPerBin);
+
+            let maxVal = 0;
+            let bestBin = -1;
+            let sumVal = 0;
+            for (let i = minBin; i <= maxBin; i++) {
+                sumVal += pBins[i];
+                if (pBins[i] > maxVal) {
+                    maxVal = pBins[i];
+                    bestBin = i;
+                }
+            }
+            const avgVal = sumVal / (maxBin - minBin + 1);
+
+            // Aggancia solo se c'è un tono CW netto sopra il fruscio di banda (almeno +28 punti sopra la media)
+            if (bestBin > 0 && maxVal > avgVal + 28 && maxVal > 60) {
+                const detectedHz = Math.round((bestBin * hzPerBin) / 10) * 10;
+                pitchHistory.push(detectedHz);
+                if (pitchHistory.length > 10) pitchHistory.shift();
+
+                if (pitchHistory.length >= 4) {
+                    const sortedHz = [...pitchHistory].sort((a, b) => a - b);
+                    const medianHz = sortedHz[Math.floor(sortedHz.length / 2)];
+                    if (Math.abs(parseInt(freqSlider.value) - medianHz) >= 10) {
+                        syncCwFrequency(medianHz);
+                    }
+                }
+            }
+        }
+
+
+
+
+
+
+
+        const signalPresent = peak >= parseInt(micThreshSlider.value);
+        ledMic.classList.toggle('mic-led-on', signalPresent);
+
+        if (signalPresent && !micToneDetected) {
+            micToneDetected = true; micToneStartTime = now;
+            if (micSidetoneToggle.checked) scheduleTone(true, now);
+        } else if (!signalPresent && micToneDetected) {
+            micToneDetected = false;
+            if (micSidetoneToggle.checked) scheduleTone(false, now);
+
+            const dur = now - micToneStartTime;
+            if (dur >= 0.018 && dur <= 0.65) {
+
+ if (micAutoWpmToggle.checked) {
+                    const candidateDit = (dur < estimatedDitSec * 1.8) ? dur : (dur / 3.0);
+                    ditHistory.push(candidateDit);
+                    if (ditHistory.length > 12) ditHistory.shift();
+
+                    if (ditHistory.length >= 5) {
+                        const sorted = [...ditHistory].sort((a, b) => a - b);
+                        const medianDit = sorted[Math.floor(sorted.length / 2)];
+                        estimatedDitSec = (estimatedDitSec * 0.85) + (medianDit * 0.15);
+
+                        const detectedWpm = Math.min(45, Math.max(8, Math.round(1.2 / estimatedDitSec)));
+                        if (Math.abs(parseInt(wpmSlider.value) - detectedWpm) >= 1) {
+                            wpmSlider.value = detectedWpm;
+                            document.getElementById('wpmVal').textContent = detectedWpm;
+                            if (micWpmSlider) { micWpmSlider.value = detectedWpm; micWpmVal.textContent = detectedWpm; }
+                        }
+                    }
+                }
+
+
+
+
+                const refBase = micAutoWpmToggle.checked ? estimatedDitSec : base;
+                currentSymbol += (dur < refBase * 2.0) ? "." : "-";
+                morseBuffer.textContent = currentSymbol;
+                lastToneEndTime = now;
+                charDecoded = false;
+                spaceAdded = false;
+            }
+
+        }
+        if (!micToneDetected) checkTextDecode(now, base);
+    }
+toggleTrainerBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        trainerPanel.classList.toggle('open');
+        toggleTrainerBtn.textContent = trainerPanel.classList.contains('open')
+            ? "✖️ Chiudi Esercizi"
+            : "🎓 Apri Generatore Esercizi";
+    });
+
+    function textToMorseHint(text) {
+        return text.split("").map(ch => ch === " " ? " / " : (REVERSE_MORSE[ch] || "")).join(" ");
+    }
+
+    function updateExerciseDisplay() {
+        if (!currentTargetText) return;
+        const isRx = exMode.value === 'rx';
+        const showChars = showCharsToggle.checked;
+
+        if (!isRx || showChars) {
+            const morseHint = textToMorseHint(currentTargetText);
+            exDisplay.innerHTML = `
+                <span>${isRx ? "🎧" : "🖐️"} <strong>${currentTargetText}</strong></span>
+                <span class="prompt-morse-hint">${morseHint}</span>
+            `;
+        } else {
+
+           
+const blindMsg = currentLang === 'en' ? "🎧 Blind listening... type what you hear" : "🎧 Ascolto alla cieca... scrivi ciò che senti";
+exDisplay.innerHTML = `<span>${blindMsg}</span>`;
+
+
+        }
+    }
+
+    exMode.addEventListener('change', () => {
+        const isRx = exMode.value === 'rx';
+        rxAnswerRow.style.display = isRx ? 'flex' : 'none';
+        txAnswerRow.style.display = isRx ? 'none' : 'flex';
+        playExBtn.style.display = isRx ? 'inline-block' : 'none';
+        stopExBtn.style.display = isRx ? 'inline-block' : 'none';
+        updateExerciseDisplay();
+    });
+
+    showCharsToggle.addEventListener('change', updateExerciseDisplay);
+
+    function pickWeightedChar(baseAlphabet, forceWeakOnly = false) {
+        const weakChars = Object.keys(weakWeights).filter(ch => weakWeights[ch] > 0 && (forceWeakOnly || baseAlphabet.includes(ch)));
+        if (forceWeakOnly && weakChars.length > 0) {
+            const pool = [];
+            for (const ch of weakChars) {
+                for (let k = 0; k < weakWeights[ch]; k++) pool.push(ch);
+            }
+            return pool[Math.floor(Math.random() * pool.length)];
+        }
+        if (smartRepeatToggle.checked && weakChars.length > 0 && Math.random() < 0.55) {
+            const pool = [];
+            for (const ch of weakChars) {
+                for (let k = 0; k < weakWeights[ch]; k++) pool.push(ch);
+            }
+            return pool[Math.floor(Math.random() * pool.length)];
+        }
+        return baseAlphabet[Math.floor(Math.random() * baseAlphabet.length)];
+    }
+
+    function generateCallsign() {
+        const prefixes = [
+            "I1", "I2", "I3", "I4", "I5", "I6", "I7", "I8", "I0",
+            "IK1", "IK2", "IK4", "IK5", "IK8", "IU1", "IU2", "IU3", "IU4", "IU5", "IU7", "IU8",
+            "IZ1", "IZ2", "IZ4", "IZ8", "IW1", "IW2", "IT9", "IS0",
+            "DL1", "DL2", "DK3", "DJ5", "F4", "F5", "F6", "G3", "G4", "M0", "2E0",
+            "EA1", "EA3", "EA5", "OE1", "HB9", "ON4", "PA3", "SM5", "OH2", "SP2", "OK1", "OM3", "9A2", "S51",
+            "W1", "W2", "W6", "K1", "K3", "N4", "AA1", "VE3", "JA1", "VK2", "PY2"
+        ];
+        const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        const pfx = prefixes[Math.floor(Math.random() * prefixes.length)];
+        const suffixLen = (Math.random() < 0.25) ? 2 : 3;
+        let sfx = "";
+        for (let i = 0; i < suffixLen; i++) sfx += pickWeightedChar(letters, false);
+        return pfx + sfx;
+    }
+
+    function generateExerciseItems() {
+        const type = exType.value;
+
+if (type === 'freetext') {
+            const raw = freeTextInput.value.trim().toUpperCase();
+            return raw || "CQ";
+        }
+
+
+        const count = parseInt(exCount.value);
+        const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        const alnum = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+        const qcodes = ["QTH", "QSL", "QRZ", "QRM", "QRN", "QRO", "QRP", "QRT", "QRV", "QSY", "RST", "599", "579", "73", "88", "CQ", "DE", "PSE", "K", "AR", "SK", "TNX", "FB", "OM", "YL", "ANT", "RIG", "WX", "UR", "HW"];
+
+        const items = [];
+        for (let i = 0; i < count; i++) {
+            if (type === 'single_letters') items.push(pickWeightedChar(letters, false));
+            else if (type === 'single_alnum') items.push(pickWeightedChar(alnum, false));
+            else if (type === 'weak_review') items.push(pickWeightedChar(alnum, true));
+            else if (type === 'callsigns') items.push(generateCallsign());
+            else if (type === 'groups5') {
+                let g = "";
+                for (let j = 0; j < 5; j++) g += pickWeightedChar(letters, false);
+                items.push(g);
+            } else if (type === 'alnum5') {
+                let g = "";
+                for (let j = 0; j < 5; j++) g += pickWeightedChar(alnum, false);
+                items.push(g);
+            } else if (type === 'qcodes') items.push(qcodes[Math.floor(Math.random() * qcodes.length)]);
+        }
+        return items.join(" ");
+    }
+
+
+
+ function stopExerciseAudio() {
+        exerciseTimers.forEach(id => clearTimeout(id));
+        exerciseTimers = [];
+        if (isPlayingExercise) {
+            isPlayingExercise = false;
+            scheduleTone(false, audioCtx ? audioCtx.currentTime : 0);
+        }
+    }
+
+    function playMorseText(text) {
+        initAudio();
+        stopExerciseAudio();
+        isPlayingExercise = true;
+
+        const baseDitMs = (1200 / parseInt(wpmSlider.value));
+        const farnsworth = getFarnsworthFactor();
+        let cursorMs = 250;
+
+        for (let i = 0; i < text.length; i++) {
+            const ch = text[i].toUpperCase();
+            if (ch === " ") {
+                cursorMs += baseDitMs * 4 * farnsworth;
+                continue;
+            }
+            const code = REVERSE_MORSE[ch];
+            if (!code) continue;
+
+            for (let j = 0; j < code.length; j++) {
+                const sym = code[j];
+                const durMs = (sym === ".") ? baseDitMs : baseDitMs * 3;
+                const startT = cursorMs;
+                const endT = cursorMs + durMs;
+
+                exerciseTimers.push(setTimeout(() => {
+                    if (!isPlayingExercise) return;
+                    scheduleTone(true, audioCtx.currentTime);
+                }, startT));
+
+                exerciseTimers.push(setTimeout(() => {
+                    if (!isPlayingExercise) return;
+                    scheduleTone(false, audioCtx.currentTime);
+                }, endT));
+
+                cursorMs = endT + baseDitMs;
+            }
+            cursorMs += baseDitMs * 2 * farnsworth;
+        }
+
+        exerciseTimers.push(setTimeout(() => {
+            isPlayingExercise = false;
+        }, cursorMs + 100));
+    }
+
+    function startNewExercise(preserveNotice = false) {
+        clearTimeout(autoNextTimer);
+        stopExerciseAudio();
+        exerciseCompleted = false;
+        currentTargetText = generateExerciseItems();
+        exDisplay.classList.remove('ok-flash', 'err-flash');
+        if (!preserveNotice) {
+
+const waitMsg = currentLang === 'en' ? "Waiting for your answer..." : "In attesa della tua risposta...";
+            exResultBox.innerHTML = `<span class="result-placeholder">${waitMsg}</span>`;
+
+      
+
+        }
+        userCopyInput.value = "";
+        clearLogOnly();
+        updateExerciseDisplay();
+
+        if (exMode.value === 'rx') {
+            userCopyInput.focus();
+            playMorseText(currentTargetText);
+        }
+    }
+
+    function skipCurrentExercise() {
+        if (!trainerPanel.classList.contains('open')) {
+            trainerPanel.classList.add('open');
+            toggleTrainerBtn.textContent = "✖️ Chiudi Esercizi";
+        }
+        const skippedText = currentTargetText;
+        correctStreak = 0;
+
+        
+streakBadge.textContent = currentLang === 'en' ? "Correct streak: 0" : "Serie corretta: 0";
+
+
+        if (skippedText) {
+            recordWeakChars(skippedText, 2);
+            const morseHint = textToMorseHint(skippedText);
+
+
+exResultBox.innerHTML = currentLang === 'en' ? `
+                <div class="score-badge" style="color:#ff9100;">⏭️ SKIPPED (Added to targeted review)</div><br>
+                <div><b>Was:&nbsp;&nbsp;</b> <span style="color:#ffb74d;">${skippedText}</span> <span style="color:#888;">(${morseHint})</span></div>
+                <div style="color:#90e0ef; font-size:0.9rem;">Moved immediately to the next exercise!</div>
+            ` : `
+                <div class="score-badge" style="color:#ff9100;">⏭️ SALTATO (Aggiunto al ripasso mirato)</div><br>
+                <div><b>Era:&nbsp;&nbsp;</b> <span style="color:#ffb74d;">${skippedText}</span> <span style="color:#888;">(${morseHint})</span></div>
+                <div style="color:#90e0ef; font-size:0.9rem;">Passato subito al prossimo esercizio!</div>
+            `;
+
+
+
+
+            startNewExercise(true);
+        } else {
+            startNewExercise(false);
+        }
+    }
+
+    newExBtn.addEventListener('click', (e) => { e.stopPropagation(); startNewExercise(false); });
+    skipExBtn.addEventListener('click', (e) => { e.stopPropagation(); skipCurrentExercise(); });
+    skipAreaBtn.addEventListener('click', (e) => { e.stopPropagation(); skipCurrentExercise(); });
+    playExBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!currentTargetText) return;
+        playMorseText(currentTargetText);
+        if (exMode.value === 'rx') userCopyInput.focus();
+    });
+    stopExBtn.addEventListener('click', (e) => { e.stopPropagation(); stopExerciseAudio(); });
+
+    function normalizeCompact(str) {
+        return str.trim().toUpperCase().replace(/\[.*?\]/g, "").replace(/\s+/g, "");
+    }
+
+   function evaluateAnswer(expectedRaw, actualRaw, isAutoTrigger = false) {
+        const expectedSpaced = expectedRaw.trim().toUpperCase().replace(/\s+/g, " ");
+        const expectedCompact = normalizeCompact(expectedRaw);
+        const actualCompact = normalizeCompact(actualRaw);
+
+        if (!expectedCompact || exerciseCompleted) return;
+        if (isAutoTrigger && actualCompact.length < expectedCompact.length) return;
+
+        const isPerfect = (expectedCompact === actualCompact);
+        let correctChars = 0;
+        let htmlDiff = "";
+        const maxLen = Math.max(expectedCompact.length, actualCompact.length);
+
+        for (let i = 0; i < maxLen; i++) {
+            const expC = expectedCompact[i] || "";
+            const actC = actualCompact[i] || "";
+            if (expC === actC && expC !== "") {
+                correctChars++;
+                htmlDiff += `<span class="char-ok">${actC}</span>`;
+            } else {
+                const shown = actC === "" ? "_" : actC;
+                htmlDiff += `<span class="char-err">${shown}</span>`;
+                if (expC) recordWeakChars(expC, 2);
+            }
+        }
+
+        const accuracy = Math.min(100, Math.round((correctChars / expectedCompact.length) * 100));
+        const badgeColor = isPerfect ? "#00e676" : (accuracy >= 80 ? "#ff9100" : "#ff5252");
+
+        exDisplay.classList.remove('ok-flash', 'err-flash');
+        if (isPerfect) {
+            exerciseCompleted = true;
+            correctStreak++;
+            exDisplay.classList.add('ok-flash');
+            rewardCorrectChars(expectedCompact);
+        } else {
+            correctStreak = 0;
+            exDisplay.classList.add('err-flash');
+        }
+
+
+streakBadge.textContent = (currentLang === 'en' ? "Correct streak: " : "Serie corretta: ") + correctStreak;
+
+
+
+        const autoMsg = (isPerfect && autoNextToggle.checked)
+            ? ` <span style="color:#29b6f6; font-size:0.9rem;">(${currentLang === 'en' ? 'Auto-advancing...' : 'Avanzamento automatico...'})</span>`
+            : (!isPerfect && isAutoTrigger ? ` <span style="color:#ff9100; font-size:0.88rem;">(${currentLang === 'en' ? 'Try again or click SKIP' : 'Riprova o clicca SKIP'})</span>` : "");
+
+        const scoreTitle = isPerfect
+            ? (currentLang === 'en' ? "✅ CORRECT! 100%" : "✅ ESATTO! 100%")
+            : (currentLang === 'en'
+                ? `❌ ERROR — Accuracy: ${accuracy}% (${correctChars}/${expectedCompact.length} correct chars)`
+                : `❌ ERRORE — Precisione: ${accuracy}% (${correctChars}/${expectedCompact.length} caratteri giusti)`);
+
+        exResultBox.innerHTML = `
+            <div class="score-badge" style="color:${badgeColor};">${scoreTitle}</div>${autoMsg}<br>
+            <div><b>${currentLang === 'en' ? 'Expected:' : 'Richiesto:'}&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</b> <span style="color:#90e0ef;">${expectedSpaced}</span></div>
+            <div><b>${currentLang === 'en' ? 'Your answer:' : 'La tua risposta:'}&nbsp;&nbsp;</b> ${htmlDiff || `<span class="char-err">(${currentLang === 'en' ? 'empty' : 'vuoto'})</span>`}</div>
+        `;
+
+
+
+        if (isPerfect && autoNextToggle.checked) {
+            stopExerciseAudio();
+            autoNextTimer = setTimeout(() => { startNewExercise(false); }, 850);
+        } else if (!isPerfect && isAutoTrigger) {
+            setTimeout(() => {
+                if (!exerciseCompleted) {
+                    clearLogOnly();
+                    userCopyInput.value = "";
+                    exDisplay.classList.remove('err-flash');
+                }
+            }, 1200);
+        }
+    }
+
+    checkCopyBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        stopExerciseAudio();
+        const ans = userCopyInput.value.trim() ? userCopyInput.value : outputText.textContent;
+        evaluateAnswer(currentTargetText, ans, false);
+    });
+
+    userCopyInput.addEventListener('input', () => {
+        if (!autoNextToggle.checked || !currentTargetText) return;
+        evaluateAnswer(currentTargetText, userCopyInput.value, true);
+    });
+
+    userCopyInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { e.preventDefault(); skipCurrentExercise(); return; }
+        e.stopPropagation();
+        if (e.key === 'Enter') { stopExerciseAudio(); evaluateAnswer(currentTargetText, userCopyInput.value, false); }
+    });
+
+    checkTxBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        evaluateAnswer(currentTargetText, outputText.textContent, false);
+    });
+
+    const tickChannel = new MessageChannel();
+    tickChannel.port1.onmessage = () => {
+        keyerTick();
+        setTimeout(() => tickChannel.port2.postMessage(null), 1);
+    };
+    tickChannel.port2.postMessage(null);
+
+    function keyerTick() {
+        if (!audioCtx || isPlayingExercise) return;
+        const now = audioCtx.currentTime;
+        const { base, gapDur } = getWeightedTimings();
+
+        if (micActive) {
+            processMicInput(now, base);
+            if (micToneDetected) return;
+        }
+
+        if (keyMode.value === 'straight') {
+            const anyPressed = ditPressed || dahPressed;
+            if (anyPressed && !toneActive) {
+                scheduleTone(true, now);
+                stateEndTime = now;
+            } else if (!anyPressed && toneActive) {
+                scheduleTone(false, now);
+                const dur = now - stateEndTime;
+                currentSymbol += (dur < base * 2) ? "." : "-";
+                morseBuffer.textContent = currentSymbol;
+                lastToneEndTime = now;
+                charDecoded = false;
+                spaceAdded = false;
+            }
+            checkTextDecode(now, base);
+            return;
+        }
+
+        if (keyerState === 'TONE') {
+            if (ditPressed && dahPressed) bothSqueezedDuringElement = true;
+            if (now >= stateEndTime - 0.004) {
+                scheduleTone(false, stateEndTime);
+                lastToneEndTime = stateEndTime;
+                charDecoded = false;
+                spaceAdded = false;
+                keyerState = 'GAP';
+                stateEndTime = stateEndTime + gapDur;
+            }
+        } else if (keyerState === 'GAP') {
+            if (ditPressed && dahPressed) bothSqueezedDuringElement = true;
+            if (now >= stateEndTime - 0.004) startNextElement(stateEndTime);
+        } else if (keyerState === 'IDLE') {
+            if (ditPressed || dahPressed || ditLatch || dahLatch) startNextElement(now);
+            else checkTextDecode(now, base);
+        }
+    }
+
+    function startNextElement(startTime) {
+        const { ditDur, dahDur } = getWeightedTimings();
+        let next = null;
+
+        const wantDit = ditPressed || ditLatch;
+        const wantDah = dahPressed || dahLatch;
+
+        if (wantDit && wantDah) next = (lastElement === 'dit') ? 'dah' : 'dit';
+        else if (wantDit) next = 'dit';
+        else if (wantDah) next = 'dah';
+        else if (keyMode.value === 'iambicB' && bothSqueezedDuringElement) {
+            next = (lastElement === 'dit') ? 'dah' : 'dit';
+            bothSqueezedDuringElement = false;
+        }
+
+        if (!next) {
+            keyerState = 'IDLE';
+            bothSqueezedDuringElement = false;
+            return;
+        }
+
+        if (next === 'dit') ditLatch = false;
+        if (next === 'dah') dahLatch = false;
+
+        currentElement = next;
+        lastElement = next;
+        bothSqueezedDuringElement = (ditPressed && dahPressed);
+
+        const dur = (next === 'dit') ? ditDur : dahDur;
+        scheduleTone(true, startTime);
+        keyerState = 'TONE';
+        stateEndTime = startTime + dur;
+
+        currentSymbol += (next === 'dit') ? "." : "-";
+        morseBuffer.textContent = currentSymbol;
+    }
+
+    function checkTextDecode(now, baseDitSec) {
+        if (keyerState !== 'IDLE' || toneActive || micToneDetected) return;
+        const silence = now - lastToneEndTime;
+        const farnsworth = getFarnsworthFactor();
+
+        const charThreshold = baseDitSec * Math.max(2.4, 2.0 * farnsworth);
+        const wordThreshold = baseDitSec * Math.max(6.2, 5.0 * farnsworth);
+
+        if (!charDecoded && currentSymbol.length > 0 && silence >= charThreshold) {
+            const char = MORSE_MAP[currentSymbol] || "?";
+            outputText.textContent += char;
+            outputText.scrollTop = outputText.scrollHeight;
+            currentSymbol = "";
+            morseBuffer.textContent = "";
+            charDecoded = true;
+
+            if (trainerPanel.classList.contains('open') && autoNextToggle.checked && currentTargetText) {
+                evaluateAnswer(currentTargetText, outputText.textContent, true);
+            }
+        }
+        if (!spaceAdded && charDecoded && silence >= wordThreshold) {
+            if (outputText.textContent.length > 0 && outputText.textContent.slice(-1) !== " ") {
+                outputText.textContent += " ";
+                outputText.scrollTop = outputText.scrollHeight;
+            }
+            spaceAdded = true;
+        }
+    }
+
+    function handlePaddleInput(isLeft, state) {
+        const isDit = swapPaddles ? !isLeft : isLeft;
+        if (isDit) {
+            ditPressed = state;
+            if (state && currentElement !== 'dit') ditLatch = true;
+            ledDit.classList.toggle('dit-on', state);
+        } else {
+            dahPressed = state;
+            if (state && currentElement !== 'dah') dahLatch = true;
+            ledDah.classList.toggle('dah-on', state);
+        }
+
+        if (state && keyerState === 'IDLE' && keyMode.value !== 'straight') {
+            if (!audioCtx) initAudio();
+            startNextElement(audioCtx.currentTime);
+        }
+    }
+
+    function isInsidePaddleZone(target) {
+        return Boolean(target.closest('#padArea') || target.closest('#outputText'));
+    }
+
+    function processMouseSignal(sigId, isPressed) {
+        lastEvent.textContent = `${sigId} (${isPressed ? 'ON' : 'OFF'})`;
+
+        if (learnStep === 1 && isPressed) {
+            customDitId = sigId;
+            learnStep = 2;
+            learnBtn.textContent = "⏳ Premi paletta DAH nella Zona Paddle...";
+            return;
+        } else if (learnStep === 2 && isPressed) {
+            if (sigId === customDitId) return;
+            customDahId = sigId;
+            learnStep = 0;
+            learnBtn.textContent = "🎯 Impara Paddle";
+            learnBtn.style.backgroundColor = "#444";
+            learnBtn.style.color = "#fff";
+
+
+
+            document.getElementById('mappedKeys').textContent = `DIT: ${customDitId} | DAH: ${customDahId}`;
+            return;
+        }
+
+
+
+
+        if (isPressed && !audioCtx) initAudio();
+
+        if (customDitId && customDahId) {
+            if (sigId === customDitId) handlePaddleInput(true, isPressed);
+            else if (sigId === customDahId) handlePaddleInput(false, isPressed);
+        } else {
+            if (sigId === 'BTN_0') handlePaddleInput(true, isPressed);
+            else handlePaddleInput(false, isPressed);
+        }
+    }
+
+    window.addEventListener('pointerdown', (e) => {
+        if (inputMode.value !== 'mouse' || !isInsidePaddleZone(e.target)) return;
+        e.preventDefault();
+        processMouseSignal(`BTN_${e.button}`, true);
+    });
+
+    window.addEventListener('pointerup', (e) => {
+        if (inputMode.value !== 'mouse') return;
+        if (!isInsidePaddleZone(e.target) && !ditPressed && !dahPressed) return;
+        if (isInsidePaddleZone(e.target)) e.preventDefault();
+        processMouseSignal(`BTN_${e.button}`, false);
+    });
+
+    window.addEventListener('pointermove', (e) => {
+        if (inputMode.value !== 'mouse' || customDitId || customDahId) return;
+        if (!isInsidePaddleZone(e.target)) {
+            if (ditPressed) handlePaddleInput(true, false);
+            if (dahPressed) handlePaddleInput(false, false);
+            return;
+        }
+        const leftNow = (e.buttons & 1) !== 0;
+        const otherNow = (e.buttons & ~1) !== 0;
+        if (leftNow !== (swapPaddles ? dahPressed : ditPressed)) handlePaddleInput(true, leftNow);
+        if (otherNow !== (swapPaddles ? ditPressed : dahPressed)) handlePaddleInput(false, otherNow);
+    });
+
+    window.addEventListener('contextmenu', (e) => { if (inputMode.value === 'mouse' && isInsidePaddleZone(e.target)) e.preventDefault(); });
+    window.addEventListener('auxclick', (e) => { if (inputMode.value === 'mouse' && isInsidePaddleZone(e.target)) e.preventDefault(); });
+
+    window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { e.preventDefault(); skipCurrentExercise(); return; }
+        if (document.activeElement === userCopyInput || inputMode.value !== 'vband' || e.repeat) return;
+        const sigId = `KEY_${e.code}`;
+        lastEvent.textContent = sigId;
+
+        if (learnStep === 1) {
+            e.preventDefault(); customDitId = sigId; learnStep = 2; learnBtn.textContent = "⏳ Premi paletta DAH..."; return;
+        } else if (learnStep === 2) {
+            e.preventDefault(); if (sigId === customDitId) return;
+            customDahId = sigId; learnStep = 0; learnBtn.textContent = "🎯 Impara Paddle";
+            learnBtn.style.backgroundColor = "#444"; learnBtn.style.color = "#fff";
+
+
+
+document.getElementById('mappedKeys').textContent = `DIT: ${customDitId} | DAH: ${customDahId}`;
+            return;
+        }
+
+
+
+        const isLeft = customDitId ? (sigId === customDitId) : (e.code === 'ControlLeft' || e.key === '[' || e.key.toLowerCase() === 'x');
+        const isRight = customDahId ? (sigId === customDahId) : (e.code === 'ControlRight' || e.key === ']' || e.key.toLowerCase() === 'z');
+
+        if (isLeft || isRight) {
+            e.preventDefault();
+            if (!audioCtx) initAudio();
+            handlePaddleInput(isLeft, true);
+        }
+    });
+
+    window.addEventListener('keyup', (e) => {
+        if (document.activeElement === userCopyInput || inputMode.value !== 'vband') return;
+        const sigId = `KEY_${e.code}`;
+        const isLeft = customDitId ? (sigId === customDitId) : (e.code === 'ControlLeft' || e.key === '[' || e.key.toLowerCase() === 'x');
+        const isRight = customDahId ? (sigId === customDahId) : (e.code === 'ControlRight' || e.key === ']' || e.key.toLowerCase() === 'z');
+
+        if (isLeft || isRight) {
+            e.preventDefault();
+            handlePaddleInput(isLeft, false);
+        }
+    });
+</script>
+
+</body>
+</html>
+
+
