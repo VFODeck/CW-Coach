@@ -1,6 +1,3 @@
-# CW4U
-Projects  for Radio Amateurs  in HTML  
-
 # ⚡ CW Keyer, Decoder & Trainer (Zero-Latency Web App)
 
 🌐 **English** | [🇮🇹 Italiano](#-italiano)
@@ -20,7 +17,7 @@ A lightweight, single-file, zero-latency **Morse Code (CW) Keyer, Audio/USB Deco
 * **Full Timing & Tone Control:** Adjustable character speed (**8–45 WPM**), **Farnsworth spacing** (`1x–5x`), **Weight** (`30%–70%`), and **Sidetone Pitch** (`400–900 Hz`).
 
 ### 2. Live CW Audio & Radio USB Decoder
-* **Mic / Line-In Decoding:** Decodes Morse code directly from your PC microphone or a **transceiver's USB audio interface**.
+* **Mic / Line-In Decoding:** Decodes Morse code directly from your PC microphone or a **transceiver's USB audio interface**, automatically hiding the paddle section while active to maximize log visibility.
 * **Dedicated RX Controls:**
   * **Synchronized Filter (Hz) & Speed (WPM) Sliders:** Adjust both center frequency (`400–900 Hz`) and decoding speed (`8–45 WPM`) directly inside the decoder panel (synced in real time with the main top sliders).
   * **RX Gain** quadratic attenuator (`5%–150%`) to handle high-level USB line-in audio from transceivers without clipping.
@@ -30,6 +27,7 @@ A lightweight, single-file, zero-latency **Morse Code (CW) Keyer, Audio/USB Deco
   * **Auto-WPM (RX):** Uses a 12-pulse median filter to ignore static crashes (QRN) and smoothly track the incoming station's speed.
   * **Auto-Threshold:** Optional dynamic squelch that adapts to changing band noise and QSB.
   * **Local Sidetone:** Optional clean local tone regeneration in your headphones while decoding weak or noisy signals.
+* **Live RBN Spots Integration (`📡 RBN`):** Built-in band selector (`All Bands`, `160m`–`10m`) that opens a dedicated side-by-side window on the **Reverse Beacon Network** pre-filtered for CW spots on your chosen band over the last 15 minutes—making it easy to identify active callsigns while decoding.
 
 ### 3. Interactive CW Trainer
 * **Practice Modes:**
@@ -67,6 +65,8 @@ For the cleanest decoding from a radio's USB audio interface, follow this quick 
    * Set **RX Gain** around **50%–60%** (so CW peaks reach ~75–85% on the level meter without saturating).
    * Start with **Threshold** low (around `30`, where the red **MIC RX** LED stays solidly lit on background band noise).
    * Slowly increase **Threshold** until the red LED turns **off** during pauses and **blinks cleanly** in sync with incoming DITs and DAHs.
+4. **Check Active Stations with `📡 RBN`:**
+   * Select your current operating band (e.g., `40m` or `20m`) in the decoder panel and click **📡 RBN** to view live CW stations spotted on that band in a side-by-side window.
 
 ---
 
@@ -93,7 +93,7 @@ Un **Keyer CW, Decoder Audio/USB e Trainer Interattivo** leggero, a singolo file
 * **Controllo Completo di Tempi e Tono:** Velocità caratteri regolabile (**8–45 WPM**), **spazio Farnsworth** (`1x–5x`), **Peso / Weight** (`30%–70%`) e **Tono Audio** (`400–900 Hz`).
 
 ### 2. Decoder CW Live da Microfono / Interfaccia USB Radio
-* **Decodifica da Mic / Line-In:** Decodifica il codice Morse direttamente dal microfono del PC o dall'**interfaccia audio USB del ricetrasmettitore**.
+* **Decodifica da Mic / Line-In:** Decodifica il codice Morse direttamente dal microfono del PC o dall'**interfaccia audio USB del ricetrasmettitore**, nascondendo automaticamente la sezione del paddle quando è attivo per offrire il massimo spazio alla finestra di lettura.
 * **Controlli RX Dedicati:**
   * **Slider Sincronizzati Filter (Hz) e Speed (WPM):** Permettono di regolare la frequenza centrale del filtro (`400–900 Hz`) e la velocità di decodifica (`8–45 WPM`) direttamente nel pannello del decoder (sincronizzati in tempo reale con gli slider principali in alto).
   * **Guadagno RX** con curva quadratica (`5%–150%`) per attenuare con precisione i segnali USB ad alto livello provenienti dalla radio senza saturare.
@@ -103,6 +103,7 @@ Un **Keyer CW, Decoder Audio/USB e Trainer Interattivo** leggero, a singolo file
   * **Auto-WPM (RX):** Usa un filtro mediano su 12 impulsi per ignorare gli scarichi statici (QRN) e seguire in modo stabile la velocità del corrispondente.
   * **Auto-Threshold:** Squelch dinamico opzionale che si adatta al rumore di fondo e al QSB.
   * **Sidetone Locale:** Rigenera opzionalmente un tono audio pulito in cuffia durante la decodifica di segnali deboli o disturbati.
+* **Integrazione Spot RBN Live (`📡 RBN`):** Selettore rapido di banda (`All Bands`, `160m`–`10m`) che apre una finestra affiancata sul **Reverse Beacon Network** già filtrata sugli spot CW della banda scelta negli ultimi 15 minuti, ideale per verificare i nominativi attivi in frequenza durante la decodifica.
 
 ### 3. Trainer CW Interattivo
 * **Modalità di Esercitazione:**
@@ -129,7 +130,7 @@ Apri l'applicazione direttamente in un browser moderno (**Chrome, Edge, Firefox,
 ---
 
 ## 🎙️ Guida Rapida alla Taratura (Audio USB da Ricetrasmettitore)
-Per ottenere una decodifica pulita dall'uscita audio USB della radio, segui questi 3 passaggi:
+Per ottenere una decodifica pulita dall'uscita audio USB della radio, segui questi 4 passaggi:
 1. **Trova e Blocca il Pitch (Frequenza):**
    * Clicca su **Decoder Microfono: OFF** per attivarlo (**ON**).
    * Spunta **🎯 Auto-Pitch** mentre la stazione sta trasmettendo: lo slider **Filter (Hz)** si sposterà automaticamente sulla frequenza della nota CW ricevuta.
@@ -140,8 +141,12 @@ Per ottenere una decodifica pulita dall'uscita audio USB della radio, segui ques
    * Imposta il **Guadagno RX** intorno al **50%–60%** (in modo che i picchi CW raggiungano circa il 75–85% sulla barra senza saturare).
    * Parti con la **Threshold** bassa (intorno a `30`, dove il LED rosso **MIC RX** resta acceso fisso sul rumore di fondo della banda).
    * Aumenta gradualmente la **Threshold** finché il LED rosso **si spegne nelle pause** e **lampeggia in modo netto** a ritmo dei punti e delle linee ricevute.
+4. **Controlla le Stazioni Attive con `📡 RBN`:**
+   * Seleziona la banda su cui stai ascoltando (es. `40m` o `20m`) nel pannello del decoder e clicca su **📡 RBN** per visualizzare in tempo reale gli spot CW sulla banda in una finestra affiancata.
 
 ---
 
 ## 📄 Licenza
 Progetto open-source rilasciato per la comunità radioamatoriale. Libero da usare, modificare e condividere. **73!**
+
+
