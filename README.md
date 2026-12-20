@@ -96,7 +96,7 @@ Released under the **MIT License** for the amateur radio community. Free to use,
 
 # 🇮🇹 Italiano
 
-👉 **Applicazione Web Live:** [https://github.io](https://github.io)
+👉 **Live Web App:**[ https://github.io](https://github.io)
 
 Un **Trainer Interattivo per il Codice Morse (CW), Keyer Virtuale TX e Decoder Audio/USB** leggero, a singolo file e a latenza zero, sviluppato interamente in HTML5, CSS3 e Web Audio API. Funziona su **Windows, Mac, Linux, Android e iOS/iPadOS** senza alcuna installazione, server o libreria esterna.
 
@@ -156,6 +156,7 @@ Un supporto visivo per monitorare l'attività in banda o verificare nominativi d
 
 ### 2. Prova Online (Demo Immediata)
 Avvia l'applicazione direttamente dal browser senza scaricare nulla:
+
 👉 **[https://github.io](https://vfodeck.github.io/CW-Coach/)**
 
 ---
