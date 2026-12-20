@@ -64,7 +64,7 @@ A visual backup and reading aid for monitoring band activity or verifying callsi
 
 ### 2. Try Online (Instant Live Demo)
 Launch the app directly in your browser without downloading anything:
-👉 **[https://github.io](https://github.io)**
+👉 **[https://github.io](https://vfodeck.github.io/CW-Coach/)**
 
 ---
 
@@ -156,7 +156,7 @@ Un supporto visivo per monitorare l'attività in banda o verificare nominativi d
 
 ### 2. Prova Online (Demo Immediata)
 Avvia l'applicazione direttamente dal browser senza scaricare nulla:
-👉 **[https://github.io](https://github.io)**
+👉 **[https://github.io](https://vfodeck.github.io/CW-Coach/)**
 
 ---
 
