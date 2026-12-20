@@ -1,3 +1,4 @@
+<img width="522" height="296" alt="image" src="https://github.com/user-attachments/assets/e6029532-dc7f-40a3-94bf-a0244405eab5" />
 
 # ⚡ CW-Coach & Decoder
 
