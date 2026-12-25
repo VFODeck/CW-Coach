@@ -4,8 +4,6 @@
 
 🌐 **English** | [🇮🇹 Italiano](#-italiano)
 
-👉 **Live Web App: **[https://github.io](https://vfodeck.github.io/CW-Coach/)** 
-
 A lightweight, single-file, zero-latency **Interactive Morse Code (CW) Coach, Virtual TX Keyer, and Audio/USB Decoder** built entirely with vanilla HTML5, CSS3, and the Web Audio API. Runs smoothly on **Windows, Mac, Linux, Android, and iOS/iPadOS** with no installation, backend, or external libraries required.
 
 ---
@@ -96,7 +94,7 @@ Released under the **MIT License** for the amateur radio community. Free to use,
 
 # 🇮🇹 Italiano
 
-👉 **Live Web App: **[https://github.io](https://vfodeck.github.io/CW-Coach/)** 
+
 
 Un **Trainer Interattivo per il Codice Morse (CW), Keyer Virtuale TX e Decoder Audio/USB** leggero, a singolo file e a latenza zero, sviluppato interamente in HTML5, CSS3 e Web Audio API. Funziona su **Windows, Mac, Linux, Android e iOS/iPadOS** senza alcuna installazione, server o libreria esterna.
 
